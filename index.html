@@ -9,15 +9,23 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="CAGR">
-<meta name="theme-color" content="#FFFFFF">
+<meta name="theme-color" content="#09090B">
 <style>
   :root{
-    --bg:#FFFFFF; --ink:#111111; --ink-2:#3F3F46;
-    --surface:#F4F4F5; --line:#D4D4D8;
-    --azul:#1D4ED8; --naranja:#C2410C; --verde:#15803D; --rojo:#B91C1C;
-    --radius:10px;
+    /* Tema oscuro. Los secundarios son CLAROS a propósito: sobre negro, un gris
+       apagado no se lee. Nada de texto chico en gris. */
+    --bg:#09090B; --ink:#F5F5F7; --ink-2:#B4B4BE;
+    --surface:#141418; --surface-2:#1C1C21;
+    /* Contornos: #32323C se perdía contra el fondo. Dos niveles — el general
+       para las tarjetas y uno más claro para lo que se toca o se escribe. */
+    --line:#4D4D5A; --line-fuerte:#6A6A79;
+    --azul:#5AA2F7; --naranja:#FF9052; --verde:#45D18A; --rojo:#FF6B6B;
+    --azul-bg:#13253B; --naranja-bg:#2E1B10; --verde-bg:#10291F; --rojo-bg:#2C1416;
+    --sobre-color:#07121F;   /* texto sobre un fondo de color vivo */
+    --dorado:#E3B341;
+    --radius:14px;
   }
   *{box-sizing:border-box;-webkit-text-size-adjust:100%}
   html,body{margin:0;padding:0}
@@ -28,69 +36,80 @@
     padding:0 16px calc(40px + env(safe-area-inset-bottom));
     max-width:760px;margin:0 auto;
   }
-  h1{font-size:26px;font-weight:800;letter-spacing:-.02em;margin:22px 0 4px}
-  .sub{color:var(--ink-2);font-size:15px;margin:0 0 22px}
-  h2{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;margin:0 0 14px}
-  section.card{background:var(--surface);border:2px solid var(--line);
+  h1{font-size:28px;font-weight:700;letter-spacing:-.01em;margin:26px 0 6px;color:var(--dorado)}
+  .sub{color:var(--ink-2);font-size:16px;margin:0 0 22px;line-height:1.5}
+  h2{font-size:15px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;margin:0 0 15px;color:var(--ink)}
+  h3{font-size:15px;font-weight:700;color:var(--ink)}
+  section.card{background:var(--surface);border:1.5px solid var(--line);
     border-radius:var(--radius);padding:18px 16px;margin-bottom:18px}
   label{display:block;font-size:15px;font-weight:600;margin:0 0 6px}
-  .hint{font-size:14px;color:var(--ink-2);font-weight:400;margin-top:5px}
+  .hint{font-size:15px;color:var(--ink-2);font-weight:400;margin-top:6px;line-height:1.5}
   .dato-serie{font-size:16px;font-weight:700;color:var(--verde);margin:-4px 0 2px}
   input[type=number],input[type=text],select{
     width:100%;height:48px;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;
-    padding:0 12px;color:var(--ink);background:#FFFFFF;
-    border:2px solid var(--line);border-radius:8px;appearance:none;-webkit-appearance:none}
-  input:focus,select:focus,button:focus-visible{outline:none;border-color:var(--azul);box-shadow:0 0 0 3px var(--azul)}
+    padding:0 12px;color:var(--ink);background:var(--surface-2);
+    border:1.5px solid var(--line-fuerte);border-radius:12px;appearance:none;-webkit-appearance:none}
+  input:focus,select:focus,button:focus-visible{outline:none;border-color:var(--azul);box-shadow:0 0 0 3px rgba(90,162,247,.45)}
+  ::placeholder{color:#8B8B96;opacity:1}
   .field{margin-bottom:16px}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:stretch}
   .grid3{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:8px;align-items:stretch}
-  .grid2>.field,.grid3>div{display:flex;flex-direction:column}
-  .grid2>.field input,.grid2>.field select,.grid3>div input,.grid3>div select{margin-top:auto}
-  button{font-family:inherit;font-size:17px;font-weight:700;min-height:52px;width:100%;
-    border-radius:8px;border:2px solid var(--azul);background:var(--azul);color:#FFFFFF;
-    padding:0 16px;cursor:pointer}
-  button.ghost{background:#FFFFFF;color:var(--azul)}
-  button.danger{background:#FFFFFF;color:var(--rojo);border-color:var(--rojo);min-height:48px;font-size:15px}
-  button.small{min-height:48px;font-size:16px}
+  .grid4{display:grid;grid-template-columns:1fr 1fr 1.5fr 1.1fr;gap:8px;align-items:stretch}
+  .grid2>.field,.grid3>div,.grid4>div{display:flex;flex-direction:column}
+  .grid2>.field input,.grid2>.field select,.grid3>div input,.grid3>div select,
+  .grid4>div input,.grid4>div select{margin-top:auto}
+  /* Botones sutiles: el relleno vivo queda solo para la acción principal.
+     Los demás son contorno sobre el fondo, sin bloques de color. */
+  /* Píldoras, no ladrillos: borde fino y esquinas completas. */
+  button{font-family:inherit;font-size:17px;font-weight:600;min-height:52px;width:100%;
+    border-radius:999px;border:1.5px solid var(--azul);background:var(--azul);
+    color:var(--sobre-color);padding:0 20px;cursor:pointer;
+    transition:background .12s ease,border-color .12s ease}
+  button:active{transform:scale(.985)}
+  button.ghost{background:transparent;color:var(--azul);border-color:#55657C}
+  button.ghost:active{background:var(--azul-bg)}
+  button.danger{background:transparent;color:var(--rojo);border-color:#6E3038;
+    min-height:46px;font-size:15px}
+  button.small{min-height:46px;font-size:16px}
   .rowbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
   .filas{display:flex;flex-direction:column;gap:12px;margin-bottom:12px}
-  .fila{background:#FFFFFF;border:2px solid var(--line);border-radius:8px;padding:12px}
-  .fila .grid3 label{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-2)}
+  .fila{background:var(--surface-2);border:1.5px solid var(--line-fuerte);border-radius:12px;padding:13px}
+  .fila .grid3 label,.fila .grid4 label{font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-2)}
+  .fila .f-resumen{margin:10px 0 0}
   .fila .quitar{margin-top:10px}
-  .empty{background:#FFFFFF;border:2px dashed var(--line);border-radius:8px;
+  .empty{background:transparent;border:1.5px dashed var(--line);border-radius:12px;
     padding:14px;font-size:15px;color:var(--ink-2);margin-bottom:12px}
   .sliderwrap{display:grid;grid-template-columns:56px 1fr 56px;gap:10px;align-items:center}
-  .sliderwrap button{min-height:52px;font-size:26px;padding:0}
+  .sliderwrap button{min-height:52px;font-size:26px;padding:0;border-radius:999px}
   input[type=range]{width:100%;height:48px;background:transparent;-webkit-appearance:none;appearance:none;
     touch-action:none;margin:4px 0 0;padding:0}
-  input[type=range]::-webkit-slider-runnable-track{height:14px;border-radius:7px;background:#FFF;border:2px solid var(--line)}
+  input[type=range]::-webkit-slider-runnable-track{height:14px;border-radius:7px;background:var(--surface-2);border:2px solid var(--line)}
   input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:34px;height:34px;
-    border-radius:50%;background:var(--azul);border:3px solid #FFF;box-shadow:0 0 0 2px var(--azul);margin-top:-13px}
-  input[type=range]::-moz-range-track{height:14px;border-radius:7px;background:#FFF;border:2px solid var(--line)}
-  input[type=range]::-moz-range-thumb{width:34px;height:34px;border-radius:50%;border:3px solid #FFF;
+    border-radius:50%;background:var(--azul);border:3px solid var(--bg);box-shadow:0 0 0 2px var(--azul);margin-top:-13px}
+  input[type=range]::-moz-range-track{height:14px;border-radius:7px;background:var(--surface-2);border:2px solid var(--line)}
+  input[type=range]::-moz-range-thumb{width:34px;height:34px;border-radius:50%;border:3px solid var(--bg);
     background:var(--azul);box-shadow:0 0 0 2px var(--azul)}
   input#tNum{height:56px;font-size:30px;font-weight:800;text-align:center;letter-spacing:-.02em;padding:0 4px}
-  .segment{display:grid;grid-template-columns:1fr 1fr;border:2px solid var(--line);
-    border-radius:8px;overflow:hidden;background:#FFFFFF}
-  .segment button{border:none;border-radius:0;background:#FFF;color:var(--ink);
-    font-size:15px;font-weight:700;min-height:56px;line-height:1.2;padding:0 8px}
-  .segment button[aria-pressed=true]{background:var(--azul);color:#FFF}
-  .segment button+button{border-left:2px solid var(--line)}
-  .aviso{border:2px solid var(--rojo);border-radius:8px;background:#FFF;padding:12px 14px;
+  .segment{display:grid;grid-template-columns:1fr 1fr;border:1.5px solid var(--line-fuerte);
+    border-radius:999px;overflow:hidden;background:var(--surface-2);padding:4px;gap:4px}
+  .segment button{border:none;border-radius:999px;background:transparent;color:var(--ink-2);
+    font-size:16px;font-weight:600;min-height:48px;line-height:1.2;padding:0 10px}
+  .segment button[aria-pressed=true]{background:var(--azul);color:var(--sobre-color)}
+  .aviso{border:1.5px solid var(--rojo);border-radius:12px;background:var(--rojo-bg);padding:13px 15px;
     margin-bottom:16px;font-size:15px;font-weight:600;color:var(--rojo)}
   .aviso ul{margin:8px 0 0;padding-left:20px;font-weight:400}
-  .aviso.nota{border-color:var(--naranja);color:var(--naranja)}
+  .aviso.nota{border-color:var(--naranja);color:var(--naranja);background:var(--naranja-bg)}
 
-  .estado{border:3px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:18px;background:#FFF}
-  .estado .tag{font-size:14px;font-weight:800;text-transform:uppercase;letter-spacing:.08em}
+  .estado{border:1.5px solid var(--line);border-radius:var(--radius);padding:17px;margin-bottom:18px;background:var(--surface-2)}
+  .estado .tag{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.08em}
   .estado .txt{font-size:21px;font-weight:800;margin-top:4px;line-height:1.25}
-  .estado.ok{border-color:var(--verde)} .estado.ok .tag,.estado.ok .txt{color:var(--verde)}
-  .estado.warn{border-color:var(--naranja)} .estado.warn .tag,.estado.warn .txt{color:var(--naranja)}
-  .estado.bad{border-color:var(--rojo)} .estado.bad .tag,.estado.bad .txt{color:var(--rojo)}
+  .estado.ok{border-color:var(--verde);background:var(--verde-bg)} .estado.ok .tag,.estado.ok .txt{color:var(--verde)}
+  .estado.warn{border-color:var(--naranja);background:var(--naranja-bg)} .estado.warn .tag,.estado.warn .txt{color:var(--naranja)}
+  .estado.bad{border-color:var(--rojo);background:var(--rojo-bg)} .estado.bad .tag,.estado.bad .txt{color:var(--rojo)}
   .estado .det2{font-size:16px;font-weight:600;color:var(--ink-2);margin-top:9px;line-height:1.35}
 
-  .kpi{background:#FFF;border:2px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:14px}
-  .kpi .k{font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-2)}
+  .kpi{background:var(--surface-2);border:1.5px solid var(--line);border-radius:var(--radius);padding:17px;margin-bottom:14px}
+  .kpi .k{font-size:15px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-2)}
   .kpi .v{font-size:32px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em;margin-top:4px}
   .kpi .n{font-size:15px;color:var(--ink-2);margin-top:6px}
   .kpi.azul{border-color:var(--azul)} .kpi.azul .v{color:var(--azul)}
@@ -98,30 +117,30 @@
   .kpi.verde{border-color:var(--verde)} .kpi.verde .v{color:var(--verde)}
   .kpi.rojo{border-color:var(--rojo)} .kpi.rojo .v{color:var(--rojo)}
 
-  .modo{background:#FFF;border:2px solid var(--line);border-radius:8px;padding:14px;margin-bottom:12px}
+  .modo{background:var(--surface-2);border:1.5px solid var(--line);border-radius:12px;padding:15px;margin-bottom:12px}
   .modo .nom{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.05em}
-  .modo .det{font-size:14px;color:var(--ink-2);margin-top:2px}
+  .modo .det{font-size:15px;color:var(--ink-2);margin-top:2px}
   /* Grilla de 2 columnas por 2 filas: los dos rótulos comparten la primera fila
      y los dos números la segunda, así los números arrancan siempre a la misma
      altura aunque un rótulo o un número ocupe dos renglones. (Antes cada celda
      era una columna propia y el borde se dibujaba doble.) */
   .modo .cifras{display:grid;grid-template-columns:1fr 1fr;column-gap:10px;margin-top:10px}
-  .modo .cifras .et{font-size:13px;color:var(--ink-2);font-weight:600;border-top:2px solid var(--line);padding-top:8px}
+  .modo .cifras .et{font-size:14px;color:var(--ink-2);font-weight:600;border-top:2px solid var(--line);padding-top:8px}
   .modo .cifras .nu{font-size:21px;font-weight:800;font-variant-numeric:tabular-nums;padding-top:2px;align-self:start}
   .modo .pie{border-top:2px solid var(--line);padding-top:8px;margin-top:10px}
   .modo .pie .sale{font-size:15px;color:var(--ink-2)}
   .modo .pie .sale b{font-size:18px;color:var(--azul);font-variant-numeric:tabular-nums}
   .modo .pie .saldo{font-size:18px;font-weight:800;margin-top:4px;font-variant-numeric:tabular-nums}
   .modo .pie .saldo.sobra{color:var(--verde)} .modo .pie .saldo.falta{color:var(--rojo)}
-  .banda{font-size:14px;font-weight:700;color:var(--ink-2);background:#FFF;border:2px dashed var(--line);
-    border-radius:8px;padding:8px 10px;margin:0 0 12px}
+  .banda{font-size:15px;font-weight:700;color:var(--ink-2);background:transparent;border:1.5px dashed var(--line);
+    border-radius:999px;padding:9px 15px;margin:0 0 12px}
   #capFinal .par{display:grid;grid-template-columns:1fr 1fr;gap:10px;border-top:2px solid var(--line);padding:8px 0 4px;margin-top:8px}
-  #capFinal .lb{font-size:13px;color:var(--ink-2);font-weight:600}
+  #capFinal .lb{font-size:14px;color:var(--ink-2);font-weight:600}
   #capFinal .v{font-size:20px;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums}
   #capFinal .v.max{color:var(--azul)}
   #capFinal .pc{font-size:16px;font-weight:700;color:var(--naranja);margin-top:2px;font-variant-numeric:tabular-nums}
-  #capFinal .pcl{font-size:12px;color:var(--ink-2)}
-  #capFinal .peor{font-size:13px;color:var(--ink-2);margin-top:4px}
+  #capFinal .pcl{font-size:14px;color:var(--ink-2)}
+  #capFinal .peor{font-size:14px;color:var(--ink-2);margin-top:4px}
   #capFinal .peor b{font-variant-numeric:tabular-nums}
   #capFinal .peor b.ok{color:var(--verde)} #capFinal .peor b.mal{color:var(--rojo)}
   .modo.d{border-color:var(--line)} .modo.d .nom{color:var(--ink)}
@@ -133,28 +152,39 @@
   dl.datos dt{margin:0;font-size:16px;color:var(--ink-2)}
   dl.datos dd{margin:0;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
 
-  canvas{width:100%;display:block;background:#FFF;border:2px solid var(--line);border-radius:8px}
-  .leyenda{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:15px;font-weight:600}
-  .leyenda i{display:inline-block;width:26px;height:0;border-top-width:4px;vertical-align:middle;margin-right:7px}
-  .lg1{border-top-style:solid;border-top-color:var(--azul)}
-  .lg2{border-top-style:dashed;border-top-color:var(--rojo)}
-  .lg3{border-top-style:dotted;border-top-color:var(--verde)}
-  .lg4{border-top-style:solid;border-top-color:#71717A}
-  .lg5{border-top-style:dashed;border-top-color:var(--naranja)}
+  /* Los gráficos van sobre fondo oscuro: las bandas del abanico se distinguen
+     mucho mejor y los números quedan más legibles que sobre blanco. */
+  .graf{background:#0B0B0E;border:1.5px solid var(--line);border-radius:14px;padding:14px 12px 12px}
+  .graf svg{display:block;width:100%;touch-action:none}
+  .graf svg:focus{outline:3px solid #f2a600;outline-offset:2px;border-radius:4px}
+  .graf-leyenda{display:flex;flex-wrap:wrap;gap:14px;font-size:15px;font-weight:600;
+    color:#C8C8CF;margin:0 0 12px 4px;align-items:center}
+  .graf-leyenda span{display:flex;align-items:center;gap:6px}
+  .graf-leyenda i{display:inline-block;width:13px;height:13px;border-radius:3px}
+  .graf-leyenda i.ln{width:18px;height:0;border-radius:0;border-top-width:3px;border-top-style:dashed}
+  /* minmax(0,...) y auto-fit: en el teléfono caen de a dos por fila en vez de
+     desbordar y empujar el gráfico fuera de la pantalla. */
+  .graf-cuadros{display:grid;gap:8px;margin:12px 4px 2px;
+    grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+  .graf-cuadros>div{background:#17171C;border:1px solid #3C3C47;border-radius:8px;padding:10px 12px}
+  .graf-cuadros b{display:block;font-size:14px;font-weight:600;color:#B4B4BE}
+  .graf-cuadros strong{display:block;font-size:17px;font-weight:700;color:#F2F2F5;
+    margin-top:3px;font-variant-numeric:tabular-nums}
+  .graf-cuadros em{display:block;font-size:14px;font-style:normal;color:#7AB4F0;margin-top:2px}
 
-  details{background:#FFF;border:2px solid var(--line);border-radius:8px}
+  details{background:var(--surface-2);border:1.5px solid var(--line-fuerte);border-radius:12px}
   summary{padding:16px;font-size:17px;font-weight:700;cursor:pointer;list-style:none}
   summary::-webkit-details-marker{display:none}
   summary::after{content:"  ▾"} details[open] summary::after{content:"  ▴"}
   .tablewrap{overflow-x:auto;padding:0 12px 12px}
   table{border-collapse:collapse;width:100%;font-size:15px}
   th,td{padding:9px 8px;text-align:right;font-variant-numeric:tabular-nums;border-bottom:2px solid var(--line);white-space:nowrap}
-  th{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-2)}
+  th{font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-2)}
   th:first-child,td:first-child{text-align:left}
   tr.agot td{color:var(--rojo);font-weight:700}
   tr.malo td:first-child{color:var(--rojo);font-weight:800}
 
-  .nota{font-size:14px;color:var(--ink-2);margin-top:22px;border-top:2px solid var(--line);padding-top:14px}
+  .nota{font-size:15px;color:var(--ink-2);margin-top:22px;border-top:2px solid var(--line);padding-top:14px;line-height:1.5}
   .hidden{display:none !important}
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   @media print{ .noprint{display:none !important} }
@@ -182,6 +212,17 @@
       <label for="capital">Capital inicial (USD)</label>
       <input id="capital" type="number" inputmode="decimal" value="100000" min="0" step="1000">
     </div>
+    <div class="grid2" id="capFijaWrap">
+      <div class="field">
+        <label for="capTes">% a Tesoro</label>
+        <input id="capTes" type="number" inputmode="decimal" value="10" step="1" min="0" max="100">
+      </div>
+      <div class="field">
+        <label for="capBaa">% a Corporat.</label>
+        <input id="capBaa" type="number" inputmode="decimal" value="10" step="1" min="0" max="100">
+      </div>
+    </div>
+    <p class="dato-serie" id="mezclaHoy"></p>
     <div class="field">
       <label for="anios">Horizonte (años)</label>
       <input id="anios" type="number" inputmode="decimal" value="20" min="1" step="1">
@@ -203,7 +244,20 @@
     </div>
     <p class="dato-serie" id="histSerie"></p>
     <p class="hint" id="hintReal"></p>
-    <p class="hint">El CAGR solo alimenta el modelo determinístico. Los otros dos usan la serie histórica del S&amp;P 500.</p>
+
+    <h3 style="margin:18px 0 0">Renta fija</h3>
+    <div class="grid2">
+      <div class="field">
+        <label for="tasaTes">Tesoro 10 años % anual</label>
+        <input id="tasaTes" type="number" inputmode="decimal" step="0.01">
+      </div>
+      <div class="field">
+        <label for="tasaBaa">Corporativos Baa % anual</label>
+        <input id="tasaBaa" type="number" inputmode="decimal" step="0.01">
+      </div>
+    </div>
+    <p class="dato-serie" id="fijaOrigen"></p>
+    <p class="hint">Estas tres tasas solo alimentan el modelo de CAGR fijo. El backtest y el Monte Carlo usan el rendimiento real de cada año.</p>
 
     <h2 style="margin-top:22px">Inflación en el backtest y el Monte Carlo</h2>
     <div class="segment" role="group">
@@ -259,6 +313,18 @@
   </section>
 
   <section class="card">
+    <h2>Mezcla de la cartera</h2>
+    <div class="field">
+      <label><input id="conFija" type="checkbox" checked> Usar renta fija</label>
+    </div>
+    <div id="fijaControles">
+      <p class="dato-serie" id="mezclaRet"></p>
+      <p class="hint">El reparto se carga en cada plata que entra: el capital inicial arriba, y cada aporte en su fila. Usted pone qué % va a Tesoro y qué % a corporativos; lo que falte para 100 va a acciones.</p>
+      <p class="hint">El retiro sale de los tres a la vez, en la proporción en que estén, así no cambia la forma de la cartera. Nunca se vende para rebalancear.</p>
+    </div>
+  </section>
+
+  <section class="card">
     <h2>Parámetros de la simulación</h2>
     <div class="grid2">
       <div class="field">
@@ -280,9 +346,10 @@
   <section class="card">
     <h2>Orden dentro del semestre</h2>
     <div class="segment" role="group">
-      <button type="button" id="ordA" aria-pressed="true">Aporte → crecimiento → retiro</button>
-      <button type="button" id="ordB" aria-pressed="false">Aporte → retiro → crecimiento</button>
+      <button type="button" id="ordA" aria-pressed="true">Primero crece</button>
+      <button type="button" id="ordB" aria-pressed="false">Primero retira</button>
     </div>
+    <p class="hint" id="hintOrden"></p>
   </section>
 
   <button type="button" id="calcular">Calcular los tres modelos</button>
@@ -294,6 +361,21 @@
   <h1>Resultado · tres modelos</h1>
   <p class="sub" id="resSub"></p>
 
+  <div class="segment noprint" role="group" style="margin-bottom:16px">
+    <button type="button" id="verSim" aria-pressed="true">Simulación</button>
+    <button type="button" id="verPlan" aria-pressed="false">Qué comprar</button>
+  </div>
+
+  <div id="panelPlan" class="hidden">
+    <section class="card">
+      <h2>Qué comprar, año por año</h2>
+      <p class="banda" id="planBanda"></p>
+      <div id="planTabla"></div>
+      <p class="hint" id="planNota"></p>
+    </section>
+  </div>
+
+  <div id="panelSim">
   <div id="estado" class="estado"></div>
 
   <section class="card">
@@ -320,26 +402,41 @@
     <div id="capFinal"></div>
   </section>
 
+  <section class="card" id="carteraCard">
+    <h2>Cartera: renta variable y renta fija</h2>
+    <p class="banda" id="carteraBanda"></p>
+    <div id="carteraResumen"></div>
+    <div id="carteraTabla"></div>
+    <p class="hint" id="carteraNota"></p>
+  </section>
+
   <section class="card">
     <h2>Evolución del capital (CAGR fijo)</h2>
-    <canvas id="chartCap" height="300"></canvas>
-    <div class="leyenda">
-      <span><i class="lg1"></i>Nominal</span>
-      <span><i class="lg5"></i>Real (poder de compra actual)</span>
+    <div class="graf">
+      <div class="graf-leyenda">
+        <span><i style="background:#338ced"></i>Nominal</span>
+        <span><i style="background:#e76624"></i>Poder de compra actual</span>
+      </div>
+      <svg id="svgCap" viewBox="0 0 600 262" tabindex="0" role="img"></svg>
+      <div class="graf-cuadros" id="cuadrosCap"></div>
     </div>
-    <p class="hint">Su plan tal como lo cargó, con el mercado rindiendo el CAGR fijo todos los años.</p>
+    <p class="hint">Su plan tal como lo cargó, con el mercado rindiendo el CAGR fijo todos los años. Apoye el dedo sobre el gráfico y arrastre para ver cada semestre. En el eje, la marca larga es un año y la corta un semestre.</p>
   </section>
 
   <section class="card">
     <h2>Abanico de resultados históricos</h2>
-    <canvas id="chartFan" height="300"></canvas>
-    <div class="leyenda">
-      <span><i class="lg3"></i>Mejor 10%</span>
-      <span><i class="lg1"></i>Mediana</span>
-      <span><i class="lg2"></i>Peor 10%</span>
-      <span><i class="lg4"></i>CAGR fijo</span>
+    <div class="graf">
+      <div class="graf-leyenda">
+        <span><i style="background:#338ced"></i>Mediana</span>
+        <span><i style="background:#2f6fb8"></i>La mitad central</span>
+        <span><i style="background:#24466e"></i>8 de cada 10</span>
+        <span><i class="ln" style="border-top-color:#9C9CA6"></i>CAGR fijo</span>
+      </div>
+      <svg id="svgFan" viewBox="0 0 600 262" tabindex="0" role="img"></svg>
+      <div class="graf-cuadros" id="cuadrosFan"></div>
     </div>
-    <p class="hint">Cada línea es el percentil de todas las ventanas en ese semestre, no el recorrido de una ventana en particular: ninguna ventana real siguió exactamente el trazo de la mediana. La línea del peor 10% cae a cero cuando ese porcentaje de las ventanas ya se quedó sin capital.</p>
+    <p class="hint">Apoye el dedo sobre el gráfico y arrastre para ver los valores de cada semestre. En el eje, la marca larga es un año y la corta un semestre.</p>
+    <p class="hint">Cada banda es el percentil de todas las ventanas en ese semestre, no el recorrido de una ventana en particular: ninguna ventana real siguió exactamente el trazo de la mediana.</p>
   </section>
 
   <section class="card">
@@ -377,6 +474,8 @@
     <button class="danger small borrarComp" type="button" style="margin-top:14px">Borrar todos los escenarios</button>
   </section>
 
+  </div>
+
   <button type="button" id="btnGuardar" class="noprint" style="margin-bottom:10px">Guardar este escenario para comparar</button>
   <div class="rowbtns noprint">
     <button class="ghost" type="button" id="btnShare">Compartir resumen</button>
@@ -400,39 +499,120 @@ var orden = "A";
 var usarCPI = false;
 var ultimo = null;
 
-/* ===== Serie histórica: retornos totales anuales del S&P 500, % ===== */
+/* ===== Datos históricos: una fila por año =====
+   [año, acciones, tesoro 10 años, corporativos Baa, inflación], todo en % anual.
+   Una fila por año y no cuatro listas sueltas, para que agregar un año sea
+   agregar una línea con cuatro números y sea imposible desalinear las series.
+   Acciones: retorno total publicado del S&P 500 (ver nota de la sección 5 del
+   CONTEXTO: 1928-2015 coincide con Damodaran, 2016 en adelante no).
+   Tesoro y corporativos: tabla histretSP de Damodaran (NYU Stern), verificada
+   el 30 de diciembre de 2026: dan 4,53% y 6,63% anual en el período.
+   Inflación: IPC de EE.UU., diciembre a diciembre, serie CPIAUCNS de FRED. */
 var ANIO0 = 1928;
-var SERIE = [
- 43.81,-8.30,-25.12,-43.84,-8.64,49.98,-1.19,46.74,31.94,-35.34,
- 29.28,-1.10,-10.67,-12.77,19.17,25.06,19.03,35.82,-8.43,5.20,
- 5.70,18.30,30.81,23.68,18.15,-1.21,52.56,32.60,7.44,-10.46,
- 43.72,12.06,0.34,26.64,-8.81,22.61,16.42,12.40,-9.97,23.80,
- 10.81,-8.24,3.56,14.22,18.76,-14.31,-25.90,37.00,23.83,-6.98,
- 6.51,18.52,31.74,-4.70,20.42,22.34,6.15,31.24,18.49,5.81,
- 16.54,31.48,-3.06,30.23,7.49,9.97,1.33,37.20,22.68,33.10,
- 28.34,20.89,-9.03,-11.85,-21.97,28.36,10.74,4.83,15.61,5.48,
- -36.55,25.94,14.82,2.10,15.89,32.15,13.52,1.38,11.96,21.83,
- -4.38,31.49,18.40,28.71,-18.11,26.29,25.02,17.88
+var DATOS = [
+  [1928,   43.81,   0.84,   3.22,  -1.16],
+  [1929,   -8.30,   4.20,   3.02,   0.58],
+  [1930,  -25.12,   4.54,   0.54,  -6.40],
+  [1931,  -43.84,  -2.56, -15.68,  -9.32],
+  [1932,   -8.64,   8.79,  23.59, -10.27],
+  [1933,   49.98,   1.86,  12.97,   0.76],
+  [1934,   -1.19,   7.96,  18.82,   1.52],
+  [1935,   46.74,   4.47,  13.31,   2.99],
+  [1936,   31.94,   5.02,  11.38,   1.45],
+  [1937,  -35.34,   1.38,  -4.42,   2.86],
+  [1938,   29.28,   4.21,   9.24,  -2.78],
+  [1939,   -1.10,   4.41,   7.98,   0.00],
+  [1940,  -10.67,   5.40,   8.65,   0.71],
+  [1941,  -12.77,  -2.02,   5.01,   9.93],
+  [1942,   19.17,   2.29,   5.18,   9.03],
+  [1943,   25.06,   2.49,   8.04,   2.96],
+  [1944,   19.03,   2.58,   6.57,   2.30],
+  [1945,   35.82,   3.80,   6.80,   2.25],
+  [1946,   -8.43,   3.13,   2.51,  18.13],
+  [1947,    5.20,   0.92,   0.26,   8.84],
+  [1948,    5.70,   1.95,   3.44,   2.99],
+  [1949,   18.30,   4.66,   5.38,  -2.07],
+  [1950,   30.81,   0.43,   4.24,   5.93],
+  [1951,   23.68,  -0.30,  -0.19,   6.00],
+  [1952,   18.15,   2.27,   4.44,   0.75],
+  [1953,   -1.21,   4.14,   1.62,   0.75],
+  [1954,   52.56,   3.29,   6.16,  -0.74],
+  [1955,   32.60,  -1.34,   2.04,   0.37],
+  [1956,    7.44,  -2.26,  -2.35,   2.99],
+  [1957,  -10.46,   6.80,  -0.72,   2.90],
+  [1958,   43.72,  -2.10,   6.43,   1.76],
+  [1959,   12.06,  -2.65,   1.57,   1.73],
+  [1960,    0.34,  11.64,   6.66,   1.36],
+  [1961,   26.64,   2.06,   5.10,   0.67],
+  [1962,   -8.81,   5.69,   6.50,   1.33],
+  [1963,   22.61,   1.68,   5.46,   1.64],
+  [1964,   16.42,   3.73,   5.16,   0.97],
+  [1965,   12.40,   0.72,   3.19,   1.92],
+  [1966,   -9.97,   2.91,  -3.45,   3.46],
+  [1967,   23.80,  -1.58,   0.90,   3.04],
+  [1968,   10.81,   3.27,   4.85,   4.72],
+  [1969,   -8.24,  -5.01,  -2.03,   6.20],
+  [1970,    3.56,  16.75,   5.65,   5.57],
+  [1971,   14.22,   9.79,  14.00,   3.27],
+  [1972,   18.76,   2.82,  11.41,   3.41],
+  [1973,  -14.31,   3.66,   4.32,   8.71],
+  [1974,  -25.90,   1.99,  -4.38,  12.34],
+  [1975,   37.00,   3.61,  11.05,   6.94],
+  [1976,   23.83,  15.98,  19.75,   4.86],
+  [1977,   -6.98,   1.29,   9.95,   6.70],
+  [1978,    6.51,  -0.78,   3.14,   9.02],
+  [1979,   18.52,   0.67,  -2.01,  13.29],
+  [1980,   31.74,  -2.99,  -3.32,  12.52],
+  [1981,   -4.70,   8.20,   8.46,   8.92],
+  [1982,   20.42,  32.81,  29.05,   3.83],
+  [1983,   22.34,   3.20,  16.19,   3.79],
+  [1984,    6.15,  13.73,  15.62,   3.95],
+  [1985,   31.24,  25.71,  23.86,   3.80],
+  [1986,   18.49,  24.28,  22.15,   1.10],
+  [1987,    5.81,  -4.96,   1.12,   4.43],
+  [1988,   16.54,   8.22,  15.68,   4.42],
+  [1989,   31.48,  17.69,  16.31,   4.65],
+  [1990,   -3.06,   6.24,   5.65,   6.11],
+  [1991,   30.23,  15.00,  16.40,   3.06],
+  [1992,    7.49,   9.36,  13.68,   2.90],
+  [1993,    9.97,  14.21,  16.44,   2.75],
+  [1994,    1.33,  -8.04,  -1.23,   2.67],
+  [1995,   37.20,  23.48,  20.09,   2.54],
+  [1996,   22.68,   1.43,   5.28,   3.32],
+  [1997,   33.10,   9.94,  11.30,   1.70],
+  [1998,   28.34,  14.92,   8.10,   1.61],
+  [1999,   20.89,  -8.25,   0.97,   2.68],
+  [2000,   -9.03,  16.66,   9.38,   3.39],
+  [2001,  -11.85,   5.57,   8.60,   1.55],
+  [2002,  -21.97,  15.12,  12.06,   2.38],
+  [2003,   28.36,   0.38,  12.38,   1.88],
+  [2004,   10.74,   4.49,  10.33,   3.26],
+  [2005,    4.83,   2.87,   5.13,   3.42],
+  [2006,   15.61,   1.96,   5.27,   2.54],
+  [2007,    5.48,  10.21,   4.90,   4.08],
+  [2008,  -36.55,  20.10,  -3.44,   0.09],
+  [2009,   25.94, -11.12,  19.96,   2.72],
+  [2010,   14.82,   8.46,   9.40,   1.50],
+  [2011,    2.10,  16.04,  12.26,   2.96],
+  [2012,   15.89,   2.97,   9.40,   1.74],
+  [2013,   32.15,  -9.10,  -1.13,   1.50],
+  [2014,   13.52,  10.75,  10.75,   0.76],
+  [2015,    1.38,   1.28,  -1.50,   0.73],
+  [2016,   11.96,   0.69,  11.52,   2.07],
+  [2017,   21.83,   2.80,   9.15,   2.11],
+  [2018,   -4.38,  -0.02,  -3.18,   1.91],
+  [2019,   31.49,   9.64,  15.25,   2.29],
+  [2020,   18.40,  11.33,  10.60,   1.36],
+  [2021,   28.71,  -4.42,   1.02,   7.04],
+  [2022,  -18.11, -17.83, -15.23,   6.45],
+  [2023,   26.29,   3.88,   8.74,   3.35],
+  [2024,   25.02,  -1.64,   1.74,   2.89],
+  [2025,   17.88,   7.80,   6.96,   2.68]
 ];
-
-/* ===== Inflación anual de EE.UU., % (IPC, variación diciembre a diciembre) =====
-   Mismos años que SERIE, en el mismo orden: SERIE_CPI[k] es la inflación del
-   año en que el mercado rindió SERIE[k]. Calculada sobre la serie CPIAUCNS de
-   FRED (Reserva Federal de St. Louis). Hasta 2025 acumula 18,7x: 3,04% anual.
-   Para agregar un año: un número al final de cada lista, y nada más. El año
-   final que aparece en los textos se calcula solo (ANIO_FIN). */
-var SERIE_CPI = [
- -1.16,0.58,-6.40,-9.32,-10.27,0.76,1.52,2.99,1.45,2.86,
- -2.78,0.00,0.71,9.93,9.03,2.96,2.30,2.25,18.13,8.84,
- 2.99,-2.07,5.93,6.00,0.75,0.75,-0.74,0.37,2.99,2.90,
- 1.76,1.73,1.36,0.67,1.33,1.64,0.97,1.92,3.46,3.04,
- 4.72,6.20,5.57,3.27,3.41,8.71,12.34,6.94,4.86,6.70,
- 9.02,13.29,12.52,8.92,3.83,3.79,3.95,3.80,1.10,4.43,
- 4.42,4.65,6.11,3.06,2.90,2.75,2.67,2.54,3.32,1.70,
- 1.61,2.68,3.39,1.55,2.38,1.88,3.26,3.42,2.54,4.08,
- 0.09,2.72,1.50,2.96,1.74,1.50,0.76,0.73,2.07,2.11,
- 1.91,2.29,1.36,7.04,6.45,3.35,2.89,2.68
-];
+var SERIE     = DATOS.map(function(f){ return f[1]; });
+var SERIE_TES = DATOS.map(function(f){ return f[2]; });
+var SERIE_BAA = DATOS.map(function(f){ return f[3]; });
+var SERIE_CPI = DATOS.map(function(f){ return f[4]; });
 var ANIO_FIN = ANIO0 + SERIE.length - 1;
 var PERIODO = ANIO0 + "–" + ANIO_FIN;
 
@@ -442,6 +622,12 @@ function usd2(n){ if(!isFinite(n)) n=0; return "$" + n.toLocaleString("en-US",{m
 function pc(n){ return (n*100).toFixed(2) + "%"; }
 function pc0(n){ return (n*100).toFixed(1) + "%"; }
 function num(el){ var v = parseFloat(String(el.value).replace(",",".")); return isFinite(v)?v:0; }
+/* Un campo de porcentaje leído como fracción 0–1, recortado a ese rango. */
+function leerPct(el){
+  if(!el) return 0;
+  var v = parseFloat(String(el.value).replace(",","."));
+  return Math.min(100, Math.max(0, isFinite(v) ? v : 0)) / 100;
+}
 function periodo(a,s){ return (a-1)*2 + s; }
 function etiquetaPeriodo(p){ return "Año " + Math.ceil(p/2) + " / S" + (p%2===1?1:2); }
 function percentil(arr, q){
@@ -452,7 +638,11 @@ function percentil(arr, q){
 }
 
 /* ---------- filas dinámicas ---------- */
-function crearFila(cont, anio, sem, monto, textoMonto){
+/* `conPct` agrega las dos casillas de reparto: la llevan las filas de aporte,
+   no las de cambio de retiro. Cada aporte dice qué parte de ÉL va a Tesoro y
+   qué parte a corporativos; lo que falte para 100 va a acciones. El motor no
+   mira el resto de la cartera: invierte cada monto con sus propios números. */
+function crearFila(cont, anio, sem, monto, textoMonto, conPct){
   var d = document.createElement("div");
   d.className = "fila";
   d.innerHTML =
@@ -460,10 +650,24 @@ function crearFila(cont, anio, sem, monto, textoMonto){
       '<div><label>Año</label><input class="f-anio" type="number" inputmode="numeric" min="1" step="1"></div>' +
       '<div><label>Sem</label><select class="f-sem"><option value="1">1</option><option value="2">2</option></select></div>' +
       '<div><label>' + textoMonto + '</label><input class="f-monto" type="number" inputmode="decimal" min="0" step="500"></div>' +
-    '</div><button class="danger quitar" type="button">Quitar</button>';
+    '</div>' +
+    (conPct ?
+      '<div class="grid2 repartoFila" style="margin-top:10px">' +
+        '<div class="field" style="margin:0"><label>% Tesoro</label>' +
+          '<input class="f-tes" type="number" inputmode="decimal" min="0" max="100" step="1"></div>' +
+        '<div class="field" style="margin:0"><label>% Corporat.</label>' +
+          '<input class="f-baa" type="number" inputmode="decimal" min="0" max="100" step="1"></div>' +
+      '</div><p class="dato-serie f-resumen"></p>' : "") +
+    '<button class="danger quitar" type="button">Quitar</button>';
   d.querySelector(".f-anio").value = anio;
   d.querySelector(".f-sem").value = String(sem);
   d.querySelector(".f-monto").value = monto;
+  /* La fila nueva copia el reparto del capital inicial: el caso más común es
+     repetirlo, y si no se cambia a mano. */
+  if(conPct){
+    d.querySelector(".f-tes").value = $("capTes") ? $("capTes").value : 10;
+    d.querySelector(".f-baa").value = $("capBaa") ? $("capBaa").value : 10;
+  }
   d.querySelector(".quitar").addEventListener("click", function(){ d.remove(); refrescarVacios(); validar(); });
   d.addEventListener("input", validar);
   cont.appendChild(d);
@@ -480,7 +684,17 @@ function leerFilas(cont){
        fila de aporte en $0 para completar, y agregar filas nunca tiene que
        cambiar el resultado ni bloquear el cálculo. */
     if(m === 0) continue;
-    out.push({anio:a, sem:(s===2?2:1), monto:m, p:periodo(a,(s===2?2:1))});
+    /* El reparto de la fila, como fracciones del monto. Las filas sin casillas
+       (cambios de retiro) devuelven null y el motor ni las mira. Si los dos
+       sumaran más de 100 se recortan, para que nunca haya acciones negativas;
+       la validación además lo avisa en pantalla. */
+    var eT = filas[i].querySelector(".f-tes"), pT = null, pB = null;
+    if(eT){
+      pT = leerPct(eT); pB = leerPct(filas[i].querySelector(".f-baa"));
+      if(pT + pB > 1){ var k = 1/(pT+pB); pT *= k; pB *= k; }
+    }
+    out.push({anio:a, sem:(s===2?2:1), monto:m, p:periodo(a,(s===2?2:1)),
+      pctTes:pT, pctBaa:pB});
   }
   out.sort(function(x,y){ return x.p-y.p; });
   return out;
@@ -499,54 +713,143 @@ function refrescarVacios(){
   });
 }
 
+/* ===================== CARTERA =====================
+   Dos reglas, las dos elegidas por el usuario:
+   1. Cada monto que entra —el capital inicial y cada aporte— se invierte con
+      el porcentaje que trae cargado, sin mirar el resto de la cartera. No hay
+      meta a perseguir ni rebalanceo: nunca se vende para corregir una
+      proporción. (Medido sobre las 79 ventanas, reponer una reserva vendiendo
+      acciones no mejoraba ni una ventana y hundía 1965 y 1966, porque obligaba
+      a comprar bonos justo cuando la inflación los destruía.)
+   2. El retiro sale de los tres activos a la vez, cada uno según lo que pese,
+      así el retiro no cambia la forma de la cartera. Cuesta capital contra
+      sacar de los bonos primero —en el escenario con aportes, $986.145 de
+      mediana— pero mantiene las proporciones, que es lo que se pidió.
+   `col` es la columna de DATOS de cada parte, así que sumar un activo nuevo
+   es sumar una línea. */
+var CARTERA = {
+  fija: [
+    { nombre: "Tesoro 10 años",   peso: 50, col: 2 },
+    { nombre: "Corporativos Baa", peso: 50, col: 3 }
+  ]
+};
+/* Rendimiento anual compuesto de una columna de DATOS. Las tasas se calculan de
+   la serie, nunca se escriben: al agregar un año se actualizan solas.
+   Se llama cagrCol y no cagrSerie porque ese nombre ya lo usa la variable con
+   el histórico de las acciones, y la colisión dejaba el cálculo sin arrancar. */
+function cagrCol(col){
+  var p = 1;
+  for(var i=0;i<DATOS.length;i++) p *= (1 + DATOS[i][col]/100);
+  return Math.pow(p, 1/DATOS.length) - 1;
+}
+
 /* ===================== MOTOR =====================
    Agotarse no corta la simulación: si hay aportes posteriores, el capital se
    recupera y los retiros se reanudan. Pero `agotado` queda marcado con el
    período del PRIMER agotamiento y no se limpia nunca, así que el plan sigue
    contando como fracaso en `exitoso()` aunque termine con capital.
-   Antes se cortaba con un break: los aportes posteriores se perdían, mientras
-   que el objetivo de capital final sí los contaba.
 
    Los retiros se cargan EN DÓLARES DE HOY (el retiro base y los ajustes). En
    cada semestre i salen `base * A[i]` dólares: el monto de hoy llevado por la
-   inflación hasta ese semestre, así que siempre compran lo mismo. Antes el
-   monto se tomaba en dólares del primer retiro y la indexación arrancaba ahí:
-   con el primer retiro a tres años, "90.000" compraba lo que hoy 82.364. */
-function simular(cfg, retornos, escala, acum){
-  var n = cfg.n, A = acum || cfg.acum;
-  var cap = cfg.capital, totalRet = 0, totalAp = 0;
-  var agotado = false, pAgot = null, serie = [];
-  var base = (cfg.retBase > 0 ? cfg.retBase : 1) * escala;
+   inflación hasta ese semestre, así que siempre compran lo mismo.
 
-  for(var i=1;i<=n;i++){
-    var ap = 0, a;
-    for(a=0;a<cfg.aportes.length;a++) if(cfg.aportes[a].p === i) ap += cfg.aportes[a].monto;
-    cap += ap; totalAp += ap;
+   `set` trae los tres activos y el nivel de precios: {rv, tes, baa, acum}.
+   Con cfg.conFija en falso la cartera es 100% renta variable y el motor da
+   exactamente los mismos números que la versión de un solo activo. */
 
-    var ret = 0;
-    if(i >= cfg.startP){
-      for(var j=0;j<cfg.ajustes.length;j++)
-        if(cfg.ajustes[j].p === i) base = cfg.ajustes[j].monto * escala;
-      ret = base * A[i];
+/* Retiro que sale en el semestre i, en dólares de ese semestre. El último
+   cambio de retiro cargado hasta ese semestre manda; los anteriores al primer
+   retiro se ignoran. */
+function retiroEn(cfg, i, A, escala){
+  if(i < cfg.startP) return 0;
+  var base = cfg.retBase;
+  for(var j=0;j<cfg.ajustes.length;j++)
+    if(cfg.ajustes[j].p <= i && cfg.ajustes[j].p >= cfg.startP) base = cfg.ajustes[j].monto;
+  return base * escala * A[i];
+}
+/* La búsqueda del retiro sostenible escala el retiro base, así que necesita
+   uno distinto de cero del cual partir. Si el usuario no cargó retiro, se usa
+   $1 SOLO para esa búsqueda: la simulación que se muestra conserva el retiro
+   real, que puede ser cero. Antes el reemplazo estaba adentro de retiroEn, y
+   un plan con retiro en $0 igual retiraba $1 por semestre. */
+function cfgParaBusqueda(cfg){
+  if(cfg.retBase > 0) return cfg;
+  var c = {}; for(var k in cfg) c[k] = cfg[k];
+  c.retBase = 1;
+  return c;
+}
+
+function simular(cfg, set, escala){
+  var n = cfg.n, A = set.acum, conFija = !!cfg.conFija;
+  var rv = 0, tes = 0, baa = 0;
+  var totalRet = 0, totalAp = 0, agotado = false, pAgot = null, serie = [];
+  var i, a;
+
+  /* Invierte un monto nuevo con el porcentaje de renta fija que trae ese
+     aporte, y nada más: no mira la cartera que ya hay, no persigue ninguna
+     meta y nunca vende. Entra $1.000.000 con 10% de Tesoro y 10% de
+     corporativos: compra $100.000 de cada bono y los $800.000 que sobran van a
+     acciones. La proporción que termina teniendo la cartera es la consecuencia
+     de estos repartos, no una regla que el motor persiga. */
+  function invertir(monto, pT, pB){
+    if(monto <= 0) return {rv:0, tes:0, baa:0};
+    if(!conFija){ rv += monto; return {rv:monto, tes:0, baa:0}; }
+    var aT = monto * (pT || 0), aB = monto * (pB || 0);
+    var aRV = Math.max(0, monto - aT - aB);
+    rv += aRV; tes += aT; baa += aB;
+    return {rv: aRV, tes: aT, baa: aB};
+  }
+  /* El retiro sale de los tres a la vez, cada uno según lo que pese en ese
+     momento: un retiro del 3% de la cartera saca el 3% de las acciones, el 3%
+     del Tesoro y el 3% de los corporativos. Así el retiro NO cambia la forma
+     de la cartera: las proporciones quedan igual antes y después.
+     Devuelve cuánto se pudo sacar. */
+  function retirar(monto){
+    var cap = rv + tes + baa;
+    if(cap <= 0) return 0;
+    var saca = Math.min(monto, cap), k = saca / cap;
+    rv -= rv*k; tes -= tes*k; baa -= baa*k;
+    return saca;
+  }
+
+  invertir(cfg.capital, cfg.capTes, cfg.capBaa);
+
+  for(i=1;i<=n;i++){
+    var ap = 0, compra = {rv:0, tes:0, baa:0}, c1;
+    /* Cada aporte se invierte con SU porcentaje, así que dos aportes en el
+       mismo semestre con porcentajes distintos compran cosas distintas. */
+    for(a=0;a<cfg.aportes.length;a++) if(cfg.aportes[a].p === i){
+      ap += cfg.aportes[a].monto;
+      c1 = invertir(cfg.aportes[a].monto, cfg.aportes[a].pctTes, cfg.aportes[a].pctBaa);
+      compra.rv += c1.rv; compra.tes += c1.tes; compra.baa += c1.baa;
     }
-    var r = retornos[i-1];
+    totalAp += ap;
+
+    var ret = retiroEn(cfg, i, A, escala), sacado;
+    var rRV = set.rv[i-1], rTE = set.tes[i-1], rBA = set.baa[i-1];
+
     if(orden === "A"){
-      cap *= (1 + r);
+      rv *= (1 + rRV); tes *= (1 + rTE); baa *= (1 + rBA);
       if(ret > 0){
-        if(cap >= ret){ cap -= ret; totalRet += ret; }
-        else { ret = cap; totalRet += cap; cap = 0; if(!agotado){ agotado = true; pAgot = i; } }
+        sacado = retirar(ret); totalRet += sacado;
+        if(sacado < ret){ ret = sacado; if(!agotado){ agotado = true; pAgot = i; } }
       }
     } else {
       if(ret > 0){
-        if(cap >= ret){ cap -= ret; totalRet += ret; }
-        else { ret = cap; totalRet += cap; cap = 0; if(!agotado){ agotado = true; pAgot = i; } }
+        sacado = retirar(ret); totalRet += sacado;
+        if(sacado < ret){ ret = sacado; if(!agotado){ agotado = true; pAgot = i; } }
       }
-      cap *= (1 + r);
+      rv *= (1 + rRV); tes *= (1 + rTE); baa *= (1 + rBA);
     }
-    serie.push({p:i, aporte:ap, retiro:ret, nominal:cap, real:cap/A[i]});
+
+    var cap = rv + tes + baa;
+    serie.push({p:i, aporte:ap, retiro:ret, nominal:cap, real:cap/A[i],
+      rv:rv, tes:tes, baa:baa, fijaPct: cap > 0 ? (tes+baa)/cap : 0, compra:compra});
   }
-  return {serie:serie, finalNominal:cap, finalReal:cap/A[n],
-    totalRetirado:totalRet, totalAportado:totalAp, agotado:agotado, pAgot:pAgot};
+  var capFin = rv + tes + baa;
+  return {serie:serie, finalNominal:capFin, finalReal:capFin/A[n],
+    totalRetirado:totalRet, totalAportado:totalAp, agotado:agotado, pAgot:pAgot,
+    rv:rv, tes:tes, baa:baa};
 }
 
 /* ===================== SECUENCIAS DE RETORNOS ===================== */
@@ -559,14 +862,23 @@ function aSemestral(anualesPct){
   }
   return out;
 }
-function setConstante(cagr, anios){
-  var s = Math.pow(1+cagr, 0.5) - 1, out = [];
-  for(var i=0;i<anios*2;i++) out.push(s);
-  return out;
+/* Una columna de DATOS, desde un año y por una cantidad de años. */
+function columna(desde, cuantos, col){
+  var o = [];
+  for(var i=desde;i<desde+cuantos;i++) o.push(DATOS[i][col]);
+  return o;
+}
+/* Escenario de tasas fijas: cada activo crece siempre lo mismo. */
+function setFijo(cfg){
+  var sRV = Math.pow(1+cfg.tasaRV, 0.5) - 1,
+      sTE = Math.pow(1+cfg.tasaTes, 0.5) - 1,
+      sBA = Math.pow(1+cfg.tasaBaa, 0.5) - 1;
+  var rv = [], tes = [], baa = [];
+  for(var i=0;i<cfg.anios*2;i++){ rv.push(sRV); tes.push(sTE); baa.push(sBA); }
+  return {rv:rv, tes:tes, baa:baa, acum:cfg.acum};
 }
 /* Nivel de precios semestre a semestre: acum[0]=1 y acum[i] = precios en el
-   semestre i. Reemplaza a Math.pow(1+is,i), que solo servía con inflación fija.
-   Con inflación constante da exactamente lo mismo. */
+   semestre i. Con inflación constante da lo mismo que Math.pow(1+is,i). */
 function acumConstante(is, n){
   var a = [1];
   for(var i=1;i<=n;i++) a.push(a[i-1]*(1+is));
@@ -582,11 +894,18 @@ function acumDeAnuales(anualesPct, n){
   while(a.length <= n) a.push(a[a.length-1]);
   return a;
 }
+/* Cada ventana lleva los tres activos y la inflación DEL MISMO AÑO: eso es lo
+   que conserva la relación entre ellos, que es el punto del backtest. */
 function ventanasHistoricas(anios, cfg, cpi){
   var A = Math.ceil(anios), sets = [];
-  for(var s=0; s+A <= SERIE.length; s++){
-    sets.push({inicio: ANIO0 + s, retornos: aSemestral(SERIE.slice(s, s+A)),
-      acum: cpi ? acumDeAnuales(SERIE_CPI.slice(s, s+A), cfg.n) : cfg.acum});
+  for(var s=0; s+A <= DATOS.length; s++){
+    sets.push({
+      inicio: ANIO0 + s,
+      rv:  aSemestral(columna(s, A, 1)),
+      tes: aSemestral(columna(s, A, 2)),
+      baa: aSemestral(columna(s, A, 3)),
+      acum: cpi ? acumDeAnuales(columna(s, A, 4), cfg.n) : cfg.acum
+    });
   }
   return sets;
 }
@@ -594,37 +913,47 @@ function rng(seed){
   var s = seed >>> 0;
   return function(){ s = (s*1664525 + 1013904223) >>> 0; return s/4294967296; };
 }
-/* Sortea índices de año, no retornos sueltos: así el retorno y la inflación
-   que entran a una corrida son los del mismo año y no se rompe la correlación
-   entre ambos (los años de inflación alta suelen ser los de retorno malo). */
+/* Sortea índices de año, no retornos sueltos: así los tres activos y la
+   inflación que entran a una corrida son los del mismo año y no se rompe la
+   relación entre ellos. */
 function setsMonteCarlo(anios, corridas, bloque, seed, cfg, cpi){
   var A = Math.ceil(anios), r = rng(seed), sets = [], L = Math.max(1, bloque);
   for(var c=0;c<corridas;c++){
     var idx = [];
     while(idx.length < A){
-      var ini = Math.floor(r() * SERIE.length);
-      for(var b=0;b<L && idx.length<A;b++) idx.push((ini+b) % SERIE.length);
+      var ini = Math.floor(r() * DATOS.length);
+      for(var b=0;b<L && idx.length<A;b++) idx.push((ini+b) % DATOS.length);
     }
-    sets.push({inicio:null,
-      retornos: aSemestral(idx.map(function(k){ return SERIE[k]; })),
-      acum: cpi ? acumDeAnuales(idx.map(function(k){ return SERIE_CPI[k]; }), cfg.n) : cfg.acum});
+    var col = function(k){ return idx.map(function(j){ return DATOS[j][k]; }); };
+    sets.push({
+      inicio: null,
+      rv:  aSemestral(col(1)),
+      tes: aSemestral(col(2)),
+      baa: aSemestral(col(3)),
+      acum: cpi ? acumDeAnuales(col(4), cfg.n) : cfg.acum
+    });
   }
   return sets;
 }
 
-/* ===================== EVALUACIÓN ===================== */
+/* ===================== EVALUACIÓN =====================
+   La búsqueda del retiro sostenible escala los retiros pero NO recalcula la
+   mezcla: responde "con esta cartera, cuánto puedo retirar". Si la mezcla se
+   moviera con cada escala, el resultado sería el retiro máximo de una cartera
+   distinta de la que el usuario cargó. */
 function exitoso(s, objetivo){ return !s.agotado && s.finalNominal >= objetivo; }
 
 function tasaExito(cfg, sets, escala, objetivo){
   var ok = 0;
   for(var i=0;i<sets.length;i++)
-    if(exitoso(simular(cfg, sets[i].retornos, escala, sets[i].acum), objetivo)) ok++;
+    if(exitoso(simular(cfg, sets[i], escala), objetivo)) ok++;
   return ok / sets.length;
 }
 /* 22 pasos de bisección dejan el resultado con un error menor a un centavo.
    Más pasos solo gastan tiempo: la tasa de éxito es escalonada, el escalón más
    chico con 1.000 corridas es de una décima de punto porcentual. */
 function sostenibleNivel(cfg, sets, objetivo, nivel){
+  cfg = cfgParaBusqueda(cfg);
   if(tasaExito(cfg, sets, 0, objetivo) < nivel) return null;
   var lo = 0, hi = 1, i;
   for(i=0;i<50 && tasaExito(cfg, sets, hi, objetivo) >= nivel; i++) hi *= 2;
@@ -637,13 +966,14 @@ function sostenibleNivel(cfg, sets, objetivo, nivel){
 /* Mismo criterio que los otros dos modelos: no agotarse y llegar al objetivo.
    Si solo se mirara finalNominal, con objetivo 0 un plan que funde el capital
    contaría como sostenible. */
-function sostenibleDeterminista(cfg, retornos, objetivo){
-  if(!exitoso(simular(cfg, retornos, 0), objetivo)) return null;
+function sostenibleDeterminista(cfg, set, objetivo){
+  cfg = cfgParaBusqueda(cfg);
+  if(!exitoso(simular(cfg, set, 0), objetivo)) return null;
   var lo = 0, hi = 1, i;
-  for(i=0;i<60 && exitoso(simular(cfg, retornos, hi), objetivo); i++) hi *= 2;
+  for(i=0;i<60 && exitoso(simular(cfg, set, hi), objetivo); i++) hi *= 2;
   for(i=0;i<34;i++){
     var mid = (lo+hi)/2;
-    if(exitoso(simular(cfg, retornos, mid), objetivo)) lo = mid; else hi = mid;
+    if(exitoso(simular(cfg, set, mid), objetivo)) lo = mid; else hi = mid;
   }
   return lo;
 }
@@ -653,7 +983,7 @@ function leerCfg(){
   var anios = num($("anios")), n = Math.max(1, Math.round(anios*2));
   var cagr = num($("cagr"))/100, infl = num($("infl"))/100;
   var is = Math.pow(1+infl,0.5)-1;
-  return {
+  var c = {
     anios:anios, n:n, capital:num($("capital")), cagr:cagr, infl:infl,
     ts: Math.pow(1+cagr,0.5)-1, is: is, acum: acumConstante(is, n),
     aportes: leerFilas($("filasAportes")), ajustes: leerFilas($("filasAjustes")),
@@ -663,8 +993,64 @@ function leerCfg(){
     objMonto: leerObjMonto(),
     nivel: Math.min(100,Math.max(50,num($("nivel"))))/100,
     corridas: Math.min(5000,Math.max(200,Math.round(num($("corridas"))))),
-    bloque: Math.min(15,Math.max(1,Math.round(num($("bloque")))))
+    bloque: Math.min(15,Math.max(1,Math.round(num($("bloque"))))),
+    /* El reparto vive en cada plata que entra: el capital inicial acá, y cada
+       aporte en su propia fila. El motor no persigue ninguna meta global ni
+       rebalancea: invierte cada monto con los porcentajes que trae. */
+    conFija: $("conFija").checked,
+    capTes: leerPct($("capTes")), capBaa: leerPct($("capBaa")),
+    /* Las tasas de los bonos son campos, igual que el CAGR de las acciones:
+       vienen precargadas con el promedio de la serie y solo alimentan el modelo
+       determinístico. */
+    tasaRV: cagr, tasaTes: num($("tasaTes"))/100, tasaBaa: num($("tasaBaa"))/100
   };
+  /* Dos porcentajes que sumen más de 100 se recortan en proporción, para que
+     nunca haya acciones negativas. La validación además lo avisa. */
+  if(c.capTes + c.capBaa > 1){
+    var k = 1/(c.capTes + c.capBaa); c.capTes *= k; c.capBaa *= k;
+  }
+  return c;
+}
+/* Espejo en vivo: en qué se invierte el capital inicial, y qué porcentajes
+   llevan cargados los aportes. Se mueve un número y acá se ve el efecto. */
+function pintarMezcla(c){
+  /* Sin renta fija no hay nada que repartir: se esconden las casillas del
+     capital inicial y las de cada aporte, todas juntas. */
+  var i;
+  $("fijaControles").style.display = c.conFija ? "" : "none";
+  $("capFijaWrap").style.display = c.conFija ? "" : "none";
+  var rep = document.querySelectorAll("#filasAportes .repartoFila");
+  for(i=0;i<rep.length;i++) rep[i].style.display = c.conFija ? "" : "none";
+
+  /* Debajo de cada fila, en qué queda ese aporte en dólares. Así no hay que
+     sacar ninguna cuenta a mano para saber qué se compra. */
+  var filas = document.querySelectorAll("#filasAportes .fila");
+  for(i=0;i<filas.length;i++){
+    var res = filas[i].querySelector(".f-resumen");
+    if(!res) continue;
+    var m = parseFloat(String(filas[i].querySelector(".f-monto").value).replace(",","."));
+    if(!isFinite(m) || m <= 0 || !c.conFija){ res.textContent = ""; continue; }
+    var pT = leerPct(filas[i].querySelector(".f-tes")),
+        pB = leerPct(filas[i].querySelector(".f-baa"));
+    if(pT + pB > 1){ var kk = 1/(pT+pB); pT *= kk; pB *= kk; }
+    res.textContent = usd(m*(1-pT-pB)) + " acciones · " + usd(m*pT) +
+      " Tesoro · " + usd(m*pB) + " corporativos";
+  }
+
+  if(!c.conFija){
+    $("mezclaHoy").textContent = "Todo va a acciones: cartera 100% renta variable.";
+    $("mezclaRet").textContent = "";
+    return;
+  }
+  var pT0 = c.capTes, pB0 = c.capBaa;
+  $("mezclaHoy").textContent = c.capital > 0
+    ? usd(c.capital*(1-pT0-pB0)) + " acciones · " + usd(c.capital*pT0) +
+      " Tesoro · " + usd(c.capital*pB0) + " corporativos"
+    : "Cargue el capital inicial para ver en qué se reparte.";
+  $("mezclaRet").textContent = c.aportes.length
+    ? "Cargados: el capital inicial y " + c.aportes.length +
+      (c.aportes.length===1 ? " aporte, cada uno" : " aportes, cada uno") + " con su propio reparto."
+    : "Por ahora solo el capital inicial. Cada aporte que agregue lleva el suyo.";
 }
 
 /* Objetivo en dólares: null si el campo está vacío, NaN si lo escrito no es un
@@ -708,6 +1094,21 @@ function validar(){
      retiro anterior al primer retiro el motor lo ignora, así que tampoco se
      avisa. Solo se deja una nota en naranja, sin bloquear, cuando una fila con
      monto queda fuera del horizonte, porque suele ser un error de tipeo. */
+  /* Tesoro + corporativos no pueden pasar de 100: lo que falta son las
+     acciones, y no existen acciones negativas. Bloquea, porque un reparto así
+     no se puede interpretar de ninguna manera razonable. */
+  if(c.conFija){
+    if(leerPct($("capTes")) + leerPct($("capBaa")) > 1)
+      errs.push("En el capital inicial, Tesoro más corporativos pasan de 100%.");
+    var filasAp = document.querySelectorAll("#filasAportes .fila");
+    for(var ia=0; ia<filasAp.length; ia++){
+      var mAp = parseFloat(String(filasAp[ia].querySelector(".f-monto").value).replace(",","."));
+      if(!isFinite(mAp) || mAp <= 0) continue;
+      if(leerPct(filasAp[ia].querySelector(".f-tes")) + leerPct(filasAp[ia].querySelector(".f-baa")) > 1)
+        errs.push("En el aporte de " + usd(mAp) + ", Tesoro más corporativos pasan de 100%.");
+    }
+  }
+
   var notas = [];
   c.aportes.forEach(function(a){
     if(a.p > c.n) notas.push("Se ignora el aporte de " + usd(a.monto) + " en " + etiquetaPeriodo(a.p) + ": queda fuera del horizonte.");
@@ -738,6 +1139,7 @@ function validar(){
   $("hintAnios").textContent = c.n + " semestres · " + nv + " ventanas históricas disponibles." +
     (c.anios > 30 ? " Más de 30 años: la regla del 4% se calibró justamente a 30." : "");
   actualizarTarget(c);
+  pintarMezcla(c);
   return errs.length === 0;
 }
 function fijarTarget(v){
@@ -755,71 +1157,280 @@ function actualizarTarget(c){
     "En poder de compra actual son <b>"+usd(objReal)+"</b>, o sea el <b>"+pctReal.toFixed(0)+"%</b> de lo invertido.";
 }
 
-/* ---------- gráfico ---------- */
-function prepararCanvas(cv, alto){
-  var dpr = window.devicePixelRatio || 1, ancho = cv.clientWidth || 320;
-  cv.width = Math.round(ancho*dpr); cv.height = Math.round(alto*dpr);
-  cv.style.height = alto + "px";
-  var g = cv.getContext("2d"); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,ancho,alto);
-  return {g:g, w:ancho, h:alto};
+/* ---------- gráficos ----------
+   SVG y no canvas: escala solo en cualquier pantalla, el texto queda nítido y
+   la cruz del dedo es una línea más, sin tener que redibujar todo.
+   Las dos figuras comparten el mismo lienzo: ejes, regla anual y semestral,
+   y la cruz ámbar que muestra los valores del semestre que se toca. */
+var G = { NS:"http://www.w3.org/2000/svg" };
+/* El lienzo del SVG usa el ancho REAL en píxeles, no una medida fija que
+   después se achica: así 12px de texto son 12px en la pantalla y no 7, que es
+   lo que pasaba con un viewBox de 600 metido en un teléfono de 375. */
+function medidas(svg){
+  var w = Math.round(svg.getBoundingClientRect().width) || 340;
+  var angosto = w < 480;
+  var h = angosto ? Math.round(w*0.86) : Math.round(w*0.44);
+  if(h < 230) h = 230;
+  return { W:w, H:h, L:angosto?46:56, R:angosto?10:16, T:16, EJE:h-44, chico:angosto };
 }
-function ejes(g,w,h,m,minY,maxY,labelsX){
-  g.strokeStyle="#D4D4D8"; g.lineWidth=2;
-  g.beginPath(); g.moveTo(m.l,m.t); g.lineTo(m.l,h-m.b); g.lineTo(w-m.r,h-m.b); g.stroke();
-  g.fillStyle="#3F3F46"; g.font="600 12px -apple-system,sans-serif";
-  for(var i=0;i<=4;i++){
-    var v = minY + (maxY-minY)*i/4, y = h-m.b - (h-m.b-m.t)*i/4;
-    g.strokeStyle="#E4E4E7"; g.lineWidth=1;
-    g.beginPath(); g.moveTo(m.l,y); g.lineTo(w-m.r,y); g.stroke();
-    g.textAlign="right"; g.textBaseline="middle";
-    var t = Math.abs(v)>=1000000 ? (v/1000000).toFixed(1)+"M" : Math.abs(v)>=1000 ? Math.round(v/1000)+"k" : Math.round(v);
-    g.fillText(t, m.l-6, y);
+
+function svgEl(tag, attrs, texto){
+  var e = document.createElementNS(G.NS, tag);
+  for(var k in attrs) e.setAttribute(k, attrs[k]);
+  if(texto !== undefined) e.textContent = texto;
+  return e;
+}
+/* Escala del eje vertical: un número redondo por encima del máximo, para que
+   las líneas de referencia caigan en valores que se leen de un vistazo. */
+function escalaY(maxDato){
+  if(!(maxDato > 0)) return 1;
+  var crudo = maxDato * 1.08;
+  var mag = Math.pow(10, Math.floor(Math.log10(crudo)));
+  var paso = mag/4;
+  return Math.ceil(crudo/paso) * paso;
+}
+function corto(v){
+  var a = Math.abs(v);
+  if(a >= 1e9) return (v/1e9).toFixed(1) + "B";
+  if(a >= 1e6) return (v/1e6).toFixed(1) + "M";
+  if(a >= 1e3) return Math.round(v/1e3) + "k";
+  return String(Math.round(v));
+}
+
+/* Dibuja una figura entera y deja enganchada la interacción del dedo.
+   `series` son las líneas, de atrás hacia adelante. `bandas` son las áreas.
+   `cuadros` arma las fichas de abajo con los valores del semestre tocado. */
+function dibujar(idSvg, idCuadros, cfg, spec){
+  var svg = $(idSvg);
+  while(svg.firstChild) svg.removeChild(svg.firstChild);
+  var M = medidas(svg);
+  svg.setAttribute("viewBox", "0 0 " + M.W + " " + M.H);
+  var FT = M.chico ? 13 : 12;          /* rótulos del eje */
+  var FM = M.chico ? 12 : 11;          /* marcas y etiquetas de la cruz */
+  var n = cfg.n, maxY = escalaY(spec.max);
+  var X = function(i){ return M.L + (M.W-M.L-M.R)*i/(n||1); };
+  var Y = function(v){ return M.EJE - (M.EJE-M.T)*(v>0?v:0)/maxY; };
+
+  function dLinea(a){
+    var d = "";
+    for(var i=0;i<=n;i++) d += (i?"L":"M") + X(i).toFixed(1) + " " + Y(a[i]).toFixed(1) + " ";
+    return d;
   }
-  g.textAlign="center"; g.textBaseline="top";
-  labelsX.forEach(function(o){ g.fillText(o.t, o.x, h-m.b+8); });
+  function dBanda(hi, lo){
+    var d = "", i;
+    for(i=0;i<=n;i++) d += (i?"L":"M") + X(i).toFixed(1) + " " + Y(hi[i]).toFixed(1) + " ";
+    for(i=n;i>=0;i--) d += "L" + X(i).toFixed(1) + " " + Y(lo[i]).toFixed(1) + " ";
+    return d + "Z";
+  }
+
+  /* referencias horizontales y sus rótulos */
+  var ejeY = svgEl("g"), vals = [];
+  for(var q=1;q<=3;q++) vals.push(maxY*q/4);
+  vals.forEach(function(v){
+    ejeY.appendChild(svgEl("line",{x1:M.L,x2:M.W-M.R,y1:Y(v),y2:Y(v),stroke:"#26262B"}));
+    ejeY.appendChild(svgEl("text",{x:M.L-8,y:Y(v)+4,fill:"#8A8A93","font-size":FT,
+      "text-anchor":"end","class":"rotY"}, corto(v)));
+  });
+  ejeY.appendChild(svgEl("text",{x:M.L-8,y:Y(0)+4,fill:"#8A8A93","font-size":FT,
+    "text-anchor":"end","class":"rotY"}, "0"));
+  svg.appendChild(ejeY);
+
+  (spec.bandas||[]).forEach(function(b){
+    svg.appendChild(svgEl("path",{d:dBanda(b.hi,b.lo),fill:b.color,"fill-opacity":b.op}));
+  });
+
+  /* Marcas verticales de los momentos que importan. Si dos caen cerca, la
+     segunda baja un renglón: antes se leía "Aporte1er retiro" encimado. */
+  var usados = [];
+  (spec.marcas||[]).forEach(function(m){
+    if(m.p < 0 || m.p > n) return;
+    var x = X(m.p);
+    svg.appendChild(svgEl("line",{x1:x,x2:x,y1:M.T,y2:M.EJE,
+      stroke:m.color,"stroke-width":1.5,"stroke-dasharray":"4 4"}));
+    var ancho = m.texto.length*(FM*0.56) + 6;
+    var piso = M.T + 12, k;
+    for(k=0;k<usados.length;k++)
+      if(Math.abs(usados[k].y - piso) < 2 && x < usados[k].fin) { piso += FM + 4; k = -1; }
+    /* el rótulo se da vuelta si no entra a la derecha */
+    var derecha = (x + ancho) <= (M.W - M.R);
+    svg.appendChild(svgEl("text",{x: derecha ? x+4 : x-4, y: piso, fill:m.color,
+      "font-size":FM, "font-weight":600,
+      "text-anchor": derecha ? "start" : "end"}, m.texto));
+    usados.push({y:piso, fin: derecha ? x+ancho : x});
+  });
+
+  spec.series.forEach(function(s){
+    var a = {d:dLinea(s.datos), fill:"none", stroke:s.color, "stroke-width":s.ancho,
+      "stroke-linejoin":"round","stroke-linecap":"round"};
+    if(s.guion) a["stroke-dasharray"] = s.guion;
+    svg.appendChild(svgEl("path", a));
+  });
+
+  /* la regla: marca larga por año, corta por semestre */
+  var regla = svgEl("g");
+  regla.appendChild(svgEl("line",{x1:M.L,x2:M.W-M.R,y1:M.EJE,y2:M.EJE,
+    stroke:"#6E6E78","stroke-width":1.5}));
+  for(var i=0;i<=n;i++){
+    var anual = i%2 === 0;
+    regla.appendChild(svgEl("line",{x1:X(i),x2:X(i),y1:M.EJE,y2:M.EJE+(anual?9:4.5),
+      stroke:anual?"#8A8A93":"#4A4A52","stroke-width":anual?1.5:1}));
+  }
+  /* Un número de año cada tantos, para que nunca se pisen entre ellos. */
+  var anios = Math.floor(n/2), salto = Math.max(1, Math.ceil(anios/(M.chico?6:10)));
+  for(var a2=0; a2<=anios; a2+=salto)
+    regla.appendChild(svgEl("text",{x:X(a2*2),y:M.EJE+23,fill:"#8A8A93","font-size":FT,
+      "text-anchor":"middle"}, a2));
+  svg.appendChild(regla);
+
+  /* la cruz: aparece al tocar y desaparece al soltar */
+  var cruz = svgEl("g",{style:"display:none"});
+  var cv = svgEl("line",{y1:M.T,y2:M.EJE+9,stroke:"#f2a600","stroke-width":1.5});
+  var ch = svgEl("line",{x1:M.L,x2:M.W-M.R,stroke:"#f2a600","stroke-width":1.5,"stroke-dasharray":"3 3"});
+  cruz.appendChild(cv); cruz.appendChild(ch);
+  var puntos = spec.series.filter(function(s){ return s.punto; }).map(function(s){
+    var c = svgEl("circle",{r:s.principal?5:4,fill:"#f2a600",stroke:"#0F0F11","stroke-width":s.principal?2:1.5});
+    cruz.appendChild(c); return {c:c, datos:s.datos};
+  });
+  var anchoY = M.chico ? 46 : 54;
+  var yb = svgEl("rect",{x:1,width:anchoY,height:21,rx:4,fill:"#f2a600"});
+  var yt = svgEl("text",{x:1+anchoY/2,"font-size":FM+1,"font-weight":700,fill:"#412402","text-anchor":"middle"});
+  var anchoX = M.chico ? 78 : 76;
+  var xb = svgEl("rect",{y:M.EJE+25,width:anchoX,height:19,rx:4,fill:"#f2a600"});
+  var xt = svgEl("text",{y:M.EJE+39,"font-size":FM,"font-weight":700,fill:"#412402","text-anchor":"middle"});
+  cruz.appendChild(yb); cruz.appendChild(yt); cruz.appendChild(xb); cruz.appendChild(xt);
+  svg.appendChild(cruz);
+
+  var cajas = $(idCuadros);
+  cajas.innerHTML = "";
+  var refs = spec.cuadros.map(function(c){
+    var d = document.createElement("div");
+    var b = document.createElement("b"); b.textContent = c.rotulo;
+    var st = document.createElement("strong");
+    d.appendChild(b); d.appendChild(st);
+    if(c.pie){ var em = document.createElement("em"); em.textContent = c.pie; d.appendChild(em); }
+    if(c.gris) st.style.color = "#C8C8CF";
+    cajas.appendChild(d);
+    return {rot:b, val:st, def:c.rotulo};
+  });
+
+  var guia = spec.guia;   /* la serie a la que se pega la línea horizontal */
+  var rotulosY = svg.querySelectorAll(".rotY");
+  function pintar(i, conCruz){
+    refs.forEach(function(r, k){
+      r.val.textContent = usd(spec.cuadros[k].datos[i]);
+      if(spec.cuadros[k].sigueAlDedo) r.rot.textContent = conCruz ? etiquetaPeriodo2(i) : r.def;
+    });
+    if(!conCruz){ cruz.style.display = "none";
+      for(var z=0;z<rotulosY.length;z++) rotulosY[z].style.opacity = 1;
+      return; }
+    cruz.style.display = "";
+    var x = X(i), yv = Y(guia[i]);
+    cv.setAttribute("x1",x); cv.setAttribute("x2",x);
+    ch.setAttribute("y1",yv); ch.setAttribute("y2",yv);
+    puntos.forEach(function(p){ p.c.setAttribute("cx",x); p.c.setAttribute("cy",Y(p.datos[i])); });
+    yb.setAttribute("y", yv-10.5); yt.setAttribute("y", yv+4);
+    yt.textContent = corto(guia[i]);
+    /* El rótulo del eje que quede tapado por la etiqueta se apaga. */
+    for(var z=0;z<rotulosY.length;z++)
+      rotulosY[z].style.opacity =
+        Math.abs(parseFloat(rotulosY[z].getAttribute("y")) - (yv+4)) < 15 ? 0 : 1;
+    var bx = Math.max(2, Math.min(M.W-anchoX-2, x-anchoX/2));
+    xb.setAttribute("x",bx); xt.setAttribute("x",bx+anchoX/2);
+    xt.textContent = etiquetaPeriodo2(i);
+  }
+  pintar(n, false);
+  svg.setAttribute("aria-label", spec.resumen);
+
+  function indiceDe(ev){
+    var r = svg.getBoundingClientRect();
+    var cx = (ev.touches && ev.touches.length) ? ev.touches[0].clientX : ev.clientX;
+    var vx = (cx - r.left)/r.width*M.W;
+    return Math.max(0, Math.min(n, Math.round((vx - M.L)/((M.W-M.L-M.R)/(n||1)))));
+  }
+  function mover(ev){ ev.preventDefault(); pintar(indiceDe(ev), true); }
+  svg.addEventListener("pointerdown", mover);
+  svg.addEventListener("pointermove", mover);
+  svg.addEventListener("touchstart", mover, {passive:false});
+  svg.addEventListener("touchmove", mover, {passive:false});
+  svg.addEventListener("pointerleave", function(){ pintar(n, false); });
+  svg.addEventListener("pointerup", function(){ pintar(n, false); });
+  var cur = n;
+  svg.addEventListener("keydown", function(e){
+    var m = /^Arrow(Left|Right)$/.exec(e.key); if(!m) return;
+    e.preventDefault();
+    cur = Math.max(0, Math.min(n, cur + (m[1]==="Right"?1:-1)));
+    pintar(cur, true);
+  });
 }
-function linea(g,pts,color,dash,ancho,m,w,h,minX,maxX,minY,maxY){
-  var px=function(x){ return m.l+(w-m.l-m.r)*(x-minX)/(maxX-minX||1); };
-  var py=function(y){ return h-m.b-(h-m.b-m.t)*(y-minY)/(maxY-minY||1); };
-  g.strokeStyle=color; g.lineWidth=ancho; g.lineJoin="round"; g.lineCap="round"; g.setLineDash(dash);
-  g.beginPath();
-  pts.forEach(function(p,i){ if(i===0) g.moveTo(px(p.x),py(p.y)); else g.lineTo(px(p.x),py(p.y)); });
-  g.stroke(); g.setLineDash([]);
-}
+/* Igual que etiquetaPeriodo pero con el cero, que es el momento de hoy. */
+function etiquetaPeriodo2(i){ return i === 0 ? "Hoy" : etiquetaPeriodo(i); }
+
 function dibujarCapital(cfg, sim){
-  var c = prepararCanvas($("chartCap"), 300), m={l:52,r:14,t:14,b:32}, n=cfg.n;
-  var maxY = cfg.capital;
-  sim.serie.forEach(function(s){ maxY = Math.max(maxY, s.nominal, s.real); });
-  maxY = maxY*1.08 || 1;
-  var labels = [], paso = Math.max(1, Math.ceil(cfg.anios/6));
-  for(var a=0;a<=Math.floor(cfg.anios);a+=paso)
-    labels.push({t:String(a), x:m.l+(c.w-m.l-m.r)*(a*2)/(n||1)});
-  ejes(c.g,c.w,c.h,m,0,maxY,labels);
-  var pn=[{x:0,y:cfg.capital}], pr=[{x:0,y:cfg.capital}];
-  sim.serie.forEach(function(s){ pn.push({x:s.p,y:s.nominal}); pr.push({x:s.p,y:s.real}); });
-  linea(c.g, pr, "#C2410C", [8,6], 3, m,c.w,c.h,0,n,0,maxY);
-  linea(c.g, pn, "#1D4ED8", [],    4, m,c.w,c.h,0,n,0,maxY);
-  c.g.fillStyle="#3F3F46"; c.g.font="600 12px -apple-system,sans-serif"; c.g.textAlign="center";
-  c.g.fillText("Años", (c.w+m.l)/2, c.h-14);
+  var nom = [cfg.capital], real = [cfg.capital], ret = [0], max = cfg.capital;
+  sim.serie.forEach(function(s){
+    nom.push(s.nominal); real.push(s.real); ret.push(s.retiro);
+    if(s.nominal > max) max = s.nominal;
+  });
+  dibujar("svgCap", "cuadrosCap", cfg, {
+    max: max,
+    series: [
+      {datos:real, color:"#e76624", ancho:2, guion:"6 4", punto:true},
+      {datos:nom,  color:"#338ced", ancho:2.5, punto:true, principal:true}
+    ],
+    guia: nom,
+    marcas: marcasDe(cfg),
+    cuadros: [
+      {rotulo:"Al final · año "+Math.ceil(cfg.anios), datos:nom, pie:"nominal", sigueAlDedo:true},
+      {rotulo:"Poder de compra actual", datos:real},
+      {rotulo:"Retiro del semestre", datos:ret, gris:true}
+    ],
+    resumen: "Evolución del capital con CAGR fijo: arranca en " + usd(cfg.capital) +
+      " y termina en " + usd(nom[cfg.n]) + " nominales, " + usd(real[cfg.n]) + " en poder de compra actual."
+  });
 }
+
 function dibujarFan(cfg, bandas, detSerie){
-  var c = prepararCanvas($("chartFan"), 300), m={l:52,r:14,t:14,b:32}, n=cfg.n;
-  var maxY = 0;
-  bandas.p90.concat(bandas.p50, bandas.p10).forEach(function(v){ maxY=Math.max(maxY,v); });
-  detSerie.forEach(function(s){ maxY=Math.max(maxY,s.nominal); });
-  maxY = maxY*1.08 || 1;
-  var labels = [], paso = Math.max(1, Math.ceil(cfg.anios/6));
-  for(var a=0;a<=Math.floor(cfg.anios);a+=paso)
-    labels.push({t:String(a), x:m.l+(c.w-m.l-m.r)*(a*2)/(n||1)});
-  ejes(c.g,c.w,c.h,m,0,maxY,labels);
-  function pts(arr){ var o=[{x:0,y:cfg.capital}]; arr.forEach(function(v,i){ o.push({x:i+1,y:v}); }); return o; }
-  linea(c.g, pts(bandas.p90), "#15803D", [2,4], 3, m,c.w,c.h,0,n,0,maxY);
-  linea(c.g, pts(bandas.p10), "#B91C1C", [9,6], 3, m,c.w,c.h,0,n,0,maxY);
-  var det=[{x:0,y:cfg.capital}]; detSerie.forEach(function(s){ det.push({x:s.p,y:s.nominal}); });
-  linea(c.g, det, "#71717A", [], 2, m,c.w,c.h,0,n,0,maxY);
-  linea(c.g, pts(bandas.p50), "#1D4ED8", [], 4, m,c.w,c.h,0,n,0,maxY);
-  c.g.fillStyle="#3F3F46"; c.g.font="600 12px -apple-system,sans-serif"; c.g.textAlign="center";
-  c.g.fillText("Años", (c.w+m.l)/2, c.h-14);
+  function conInicio(a){ return [cfg.capital].concat(a); }
+  var p10 = conInicio(bandas.p10), p25 = conInicio(bandas.p25),
+      p50 = conInicio(bandas.p50), p75 = conInicio(bandas.p75), p90 = conInicio(bandas.p90);
+  var det = [cfg.capital], max = cfg.capital;
+  detSerie.forEach(function(s){ det.push(s.nominal); });
+  p90.forEach(function(v){ if(v > max) max = v; });
+  det.forEach(function(v){ if(v > max) max = v; });
+  dibujar("svgFan", "cuadrosFan", cfg, {
+    max: max,
+    bandas: [
+      {hi:p90, lo:p10, color:"#338ced", op:0.30},
+      {hi:p75, lo:p25, color:"#338ced", op:0.52}
+    ],
+    series: [
+      {datos:det, color:"#9C9CA6", ancho:2, guion:"6 4"},
+      {datos:p90, color:"transparent", ancho:0, punto:true},
+      {datos:p10, color:"transparent", ancho:0, punto:true},
+      {datos:p50, color:"#338ced", ancho:2.5, punto:true, principal:true}
+    ],
+    guia: p50,
+    marcas: marcasDe(cfg),
+    cuadros: [
+      {rotulo:"A los "+Math.ceil(cfg.anios)+" años", datos:p50, pie:"mediana", sigueAlDedo:true},
+      {rotulo:"Peor de cada 10", datos:p10},
+      {rotulo:"Mejor de cada 10", datos:p90},
+      {rotulo:"CAGR fijo", datos:det, gris:true}
+    ],
+    resumen: "Abanico de las ventanas históricas: al final, peor de cada diez " +
+      usd(p10[cfg.n]) + ", mediana " + usd(p50[cfg.n]) + ", mejor de cada diez " +
+      usd(p90[cfg.n]) + ", y CAGR fijo " + usd(det[cfg.n]) + "."
+  });
+}
+/* El primer aporte y el primer retiro, que son los dos momentos que cambian
+   la forma de las curvas. Solo se dibujan si caen dentro del horizonte. */
+function marcasDe(cfg){
+  var m = [];
+  if(cfg.aportes.length && cfg.aportes[0].p <= cfg.n)
+    m.push({p:cfg.aportes[0].p, color:"#00a888", texto:"Aporte"});
+  if(cfg.retBase > 0 && cfg.startP <= cfg.n)
+    m.push({p:cfg.startP, color:"#e76624", texto:"1er retiro"});
+  return m;
 }
 
 /* ---------- calcular ----------
@@ -860,15 +1471,15 @@ function correr(){
   function aMonto(k){ return k === null ? null : baseRef * k; }
 
   /* 1. determinístico: siempre con la inflación constante que cargó el usuario */
-  var setDet = setConstante(cfg.cagr, cfg.anios);
-  var simDet = simular(cfg, setDet, 1, cfg.acum);
+  var setDet = setFijo(cfg);
+  var simDet = simular(cfg, setDet, 1);
   var kDet = sostenibleDeterminista(cfg, setDet, objetivo);
   var sostDet = aMonto(kDet);
 
   /* 2. histórico */
   var setsH = ventanasHistoricas(cfg.anios, cfg, usarCPI);
   var corridasH = setsH.map(function(w){
-    var s = simular(cfg, w.retornos, 1, w.acum);
+    var s = simular(cfg, w, 1);
     return {inicio:w.inicio, sim:s, ok:exitoso(s, objetivo)};
   });
   var okH = corridasH.filter(function(x){ return x.ok; }).length;
@@ -882,7 +1493,7 @@ function correr(){
   var setsM = setsMonteCarlo(cfg.anios, cfg.corridas, cfg.bloque, 20260801, cfg, usarCPI);
   var okM = 0, finNomM = [], finRealM = [];
   for(var im=0; im<setsM.length; im++){
-    var simM = simular(cfg, setsM[im].retornos, 1, setsM[im].acum);
+    var simM = simular(cfg, setsM[im], 1);
     if(exitoso(simM, objetivo)) okM++;
     finNomM.push(simM.finalNominal); finRealM.push(simM.finalReal);
   }
@@ -891,21 +1502,25 @@ function correr(){
   var sostM = aMonto(kM);
 
   /* capitales finales retirando el máximo de cada modelo */
+  var cfgRef = cfgParaBusqueda(cfg);
   function finalesCon(sets, k){
     var o = {n:[], r:[]};
-    for(var i=0;i<sets.length;i++){ var s = simular(cfg, sets[i].retornos, k, sets[i].acum); o.n.push(s.finalNominal); o.r.push(s.finalReal); }
+    for(var i=0;i<sets.length;i++){ var s = simular(cfgRef, sets[i], k); o.n.push(s.finalNominal); o.r.push(s.finalReal); }
     return o;
   }
-  var maxDet = kDet === null ? null : simular(cfg, setDet, kDet, cfg.acum);
+  var maxDet = kDet === null ? null : simular(cfgRef, setDet, kDet);
   var maxH = kH === null ? null : finalesCon(setsH, kH);
   var maxM = kM === null ? null : finalesCon(setsM, kM);
 
-  /* bandas del abanico (histórico) */
-  var bandas = {p10:[], p50:[], p90:[]};
+  /* Bandas del abanico (histórico). Los cuartiles son la mitad central: la
+     franja más oscura del gráfico, donde cayeron 4 de cada 8 ventanas. */
+  var bandas = {p10:[], p25:[], p50:[], p75:[], p90:[]};
   for(var p=0;p<cfg.n;p++){
     var col = corridasH.map(function(x){ return x.sim.serie[p] ? x.sim.serie[p].nominal : 0; });
     bandas.p10.push(percentil(col,0.10));
+    bandas.p25.push(percentil(col,0.25));
     bandas.p50.push(percentil(col,0.50));
+    bandas.p75.push(percentil(col,0.75));
     bandas.p90.push(percentil(col,0.90));
   }
 
@@ -1074,6 +1689,96 @@ function correr(){
       celdaFinal(P(finNomM,.5), P(finRealM,.5), peorNivel(finNomM)), sostM,
       maxM ? celdaFinal(P(maxM.n,.5), P(maxM.r,.5), peorNivel(maxM.n)) : "");
 
+  /* ---------- cartera: renta variable y renta fija ----------
+     Se muestra sobre el modelo de CAGR fijo, que es el único determinístico:
+     en el histórico y en Monte Carlo cada corrida tiene su propia composición
+     porque cada año rinde distinto. La mezcla propuesta, en cambio, es la misma
+     en los tres: depende de la fecha del primer retiro y de los retiros, no de
+     cómo venga el mercado. */
+  if(!cfg.conFija){
+    $("carteraBanda").textContent = "Cartera 100% renta variable";
+    $("carteraResumen").innerHTML = "";
+    $("carteraTabla").innerHTML = "";
+    $("carteraNota").textContent = "Tilde \u201CUsar renta fija\u201D para repartir la cartera entre acciones y bonos.";
+  } else {
+    var mezHoy = cfg.capTes + cfg.capBaa;
+    var filaFin = simDet.serie[cfg.n-1];
+    $("carteraBanda").textContent = "Cada plata que entra con su propio reparto";
+
+    var filas = [], tope = 26;
+    if(cfg.capital > 0){
+      var fT = cfg.capital*cfg.capTes, fB = cfg.capital*cfg.capBaa;
+      filas.push(["Capital inicial", cfg.capital, cfg.capital*(1-mezHoy), fT, fB, mezHoy]);
+    }
+    for(var ic=0; ic<cfg.n && filas.length<tope; ic++){
+      var fc = simDet.serie[ic];
+      if(fc.aporte > 0) filas.push([etiquetaPeriodo(fc.p), fc.aporte,
+        fc.compra.rv, fc.compra.tes, fc.compra.baa, fc.fijaPct]);
+    }
+    var cuerpo = "";
+    for(var jf=0; jf<filas.length; jf++){
+      var r = filas[jf];
+      cuerpo += "<tr><td>" + r[0] + "</td><td>" + usd(r[1]) + "</td><td>" + usd(r[2]) +
+        "</td><td>" + usd(r[3]) + "</td><td>" + usd(r[4]) + "</td><td>" + pc0(r[5]) + "</td></tr>";
+    }
+    $("carteraResumen").innerHTML = "";
+    $("carteraTabla").innerHTML = cuerpo === "" ? "" :
+      '<div class="tablewrap"><table><thead><tr><th>Entra</th><th>Monto</th>' +
+      '<th>A acciones</th><th>A Tesoro</th><th>A corporat.</th>' +
+      '<th>Fija en el total</th></tr></thead><tbody>' + cuerpo + '</tbody></table></div>';
+
+    $("carteraNota").textContent =
+      "Al final del plan: " + usd(filaFin.rv) + " en acciones, " + usd(filaFin.tes) +
+      " en Tesoro y " + usd(filaFin.baa) + " en corporativos (" + pc0(filaFin.fijaPct) + " de renta fija). " +
+      (filas.length >= tope ? "La tabla muestra los primeros " + tope + " movimientos. " : "") +
+      "El retiro sale de los tres a la vez, en la proporci\u00F3n en que est\u00E9n, as\u00ED no cambia la forma de la cartera. " +
+      "Nunca se vende para rebalancear. " +
+      "No descuenta impuestos ni comisiones.";
+  }
+
+  /* ---------- qué comprar, año por año ----------
+     Es la hoja de ruta de ejecución, no un resultado del modelo: cuánta plata
+     entra cada año y en qué se pone. Va en su propia vista porque se mira en
+     otro momento y con otra cabeza que los resultados de la simulación. */
+  (function(){
+    var mezCero = cfg.conFija ? (cfg.capTes + cfg.capBaa) : 0, filas = [], a;
+    if(cfg.capital > 0){
+      var cT = cfg.conFija ? cfg.capital*cfg.capTes : 0,
+          cB = cfg.conFija ? cfg.capital*cfg.capBaa : 0;
+      filas.push({et:"Hoy", ap:cfg.capital, rv:cfg.capital*(1-mezCero), te:cT, ba:cB, fija:null});
+    }
+    /* un renglón por año, sumando los dos semestres */
+    for(a=1; a<=Math.ceil(cfg.anios); a++){
+      var p1 = (a-1)*2+1, p2 = p1+1, ap=0, rv=0, te=0, ba=0, fin=null;
+      [p1,p2].forEach(function(p){
+        if(p > cfg.n) return;
+        var f = simDet.serie[p-1];
+        ap += f.aporte; rv += f.compra.rv; te += f.compra.tes; ba += f.compra.baa;
+        fin = f.fijaPct;
+      });
+      if(ap > 0) filas.push({et:"Año "+a, ap:ap, rv:rv, te:te, ba:ba, fija:fin});
+    }
+    var cuerpo = "";
+    filas.forEach(function(f){
+      cuerpo += "<tr><td>" + f.et + "</td><td>" + usd(f.ap) + "</td><td>" + usd(f.rv) +
+        "</td><td>" + usd(f.te) + "</td><td>" + usd(f.ba) + "</td><td>" +
+        (f.ap > 0 ? Math.round((f.te+f.ba)/f.ap*100) + "%" : "\u2013") + "</td></tr>";
+    });
+    $("planBanda").textContent = cfg.conFija
+      ? "Cada plata que entra con su propio reparto"
+      : "Cartera 100% renta variable";
+    $("planTabla").innerHTML = cuerpo === ""
+      ? '<p class="hint">No hay capital inicial ni aportes cargados: no hay nada que comprar.</p>'
+      : '<div class="tablewrap"><table><thead><tr><th>Cuándo</th><th>Entra</th>' +
+        '<th>Acciones</th><th>Tesoro</th><th>Corporat.</th><th>% a bonos</th>' +
+        '</tr></thead><tbody>' + cuerpo + '</tbody></table></div>';
+    $("planNota").textContent = cfg.conFija
+      ? "Cada monto se reparte con el porcentaje que usted le cargó: el capital inicial con el de la Mezcla de la cartera, " +
+        "y cada aporte con el de su propio recuadro. El resto va a acciones. " +
+        "Nunca se vende para rebalancear, y el retiro sale de los tres a la vez."
+      : "Toda la plata que entra va a acciones.";
+  })();
+
   /* percentiles */
   var pctl = [
     ["Peor ventana", usd(Math.min.apply(null, finalesH)), usd(Math.min.apply(null, realesH))],
@@ -1136,7 +1841,7 @@ function correr(){
     tb.appendChild(tr);
   });
 
-  $("notaFinal").textContent = "Serie del S&P 500 " + PERIODO + ", retornos totales. " + (usarCPI
+  $("notaFinal").textContent = "Series " + PERIODO + ": S&P 500 con dividendos, Tesoro 10 años y corporativos Baa. " + (usarCPI
     ? "El backtest y el Monte Carlo usan el IPC real de cada año; el modelo de CAGR fijo usa la inflación constante que cargó."
     : "La inflación se mantiene constante en los tres modelos: lo que varía es el orden de los retornos.") +
     " No es asesoramiento financiero.";
@@ -1144,6 +1849,8 @@ function correr(){
   $("calcular").textContent = "Calcular los tres modelos";
   $("vistaCarga").classList.add("hidden");
   $("vistaRes").classList.remove("hidden");
+  /* cada cálculo nuevo abre en la simulación, no en la vista que quedó antes */
+  verPanel("sim");
   window.scrollTo(0,0);
   dibujarCapital(cfg, simDet);
   dibujarFan(cfg, bandas, simDet.serie);
@@ -1254,8 +1961,16 @@ function itemsInforme(){
   it.push({tipo:"sub", texto: usd(ultimo.invertido)+" invertidos" +
     (apPdf > 0 ? " ("+usd(c.capital)+" iniciales + "+usd(apPdf)+" en aportes)" : "") +
     " · "+c.anios+" años · objetivo "+ultimo.objPctTxt+" ("+usd(ultimo.objetivo)+")"});
-  it.push({tipo:"sub", texto:"Generado el "+new Date().toLocaleDateString("es-AR")+
-    " · serie S&P 500 " + ANIO0 + "-" + ANIO_FIN + ", retornos totales"});
+  it.push({tipo:"sub", texto:"Generado el "+new Date().toLocaleString("es-AR",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:false}).replace(",","")+" hs"+
+    " · series " + ANIO0 + "-" + ANIO_FIN + ": S&P 500 con dividendos, Tesoro 10 años, corporativos Baa"});
+  /* La cartera se declara arriba de todo: sin esto el informe se lee como si
+     fuera 100% acciones, que es lo que pasaba antes. */
+  it.push({tipo:"sub", texto: c.conFija
+    ? "Cartera: capital inicial con " + Math.round(c.capTes*100) + "% a Tesoro y " +
+      Math.round(c.capBaa*100) + "% a corporativos Baa" +
+      (c.aportes.length ? ", y cada aporte con el reparto de su recuadro" : "") +
+      ". Lo que falta para 100 va a acciones. Nunca se vende para rebalancear."
+    : "Cartera: 100% renta variable."});
 
   it.push({tipo:"seccion", texto:"Retiro sostenible según el modelo (poder de compra actual)"});
   it.push({tipo:"kv", k:"CAGR fijo "+pc(c.cagr), v: ultimo.sostDet===null?"No alcanzable":usd(ultimo.sostDet)});
@@ -1318,7 +2033,24 @@ function itemsInforme(){
   });
 
   it.push({tipo:"seccion", texto:"Supuestos"});
-  [["Retorno nominal anual (modelo fijo)", pc(c.cagr)],
+  var mezPdf = c.conFija
+    ? [["Reparto del capital inicial", Math.round(c.capTes*100)+"% Tesoro · "+
+         Math.round(c.capBaa*100)+"% corporativos · "+
+         Math.round(100-c.capTes*100-c.capBaa*100)+"% acciones"],
+       ["Reparto de los aportes", c.aportes.length
+          ? c.aportes.map(function(a){ return etiquetaPeriodo(a.p)+" "+
+              Math.round(a.pctTes*100)+"/"+Math.round(a.pctBaa*100)+"/"+
+              Math.round(100-a.pctTes*100-a.pctBaa*100); }).join(" · ") +
+            "  (Tesoro/corporativos/acciones)"
+          : "sin aportes"],
+       ["Tesoro 10 años, anual (modelo fijo)", pc(c.tasaTes)],
+       ["Corporativos Baa, anual (modelo fijo)", pc(c.tasaBaa)],
+       ["De dónde sale el retiro", "De los tres a la vez, en la proporción en que estén"],
+       ["Rebalanceo", "Ninguno: nunca se vende para corregir proporciones"]]
+    : [["Cartera", "100% renta variable"]];
+  [["Acciones, anual (modelo fijo)", pc(c.cagr)]]
+   .concat(mezPdf)
+   .concat([
    ["Inflación anual", pc(c.infl)],
    ["Retorno real anual (Fisher)", pc(ultimo.real)],
    ["Retorno nominal semestral", pc(c.ts)],
@@ -1332,14 +2064,21 @@ function itemsInforme(){
    ["Corridas Monte Carlo", String(c.corridas)+" · bloques de "+c.bloque+" años"],
    ["Nivel de éxito exigido", Math.round(c.nivel*100)+"%"],
    ["Orden en el semestre", orden==="A"?"Aporte, crecimiento, retiro":"Aporte, retiro, crecimiento"]
-  ].forEach(function(f){ it.push({tipo:"kv", k:f[0], v:f[1]}); });
+  ]).forEach(function(f){ it.push({tipo:"kv", k:f[0], v:f[1]}); });
 
-  var xs2=[48,250,350,455,547];
+  /* Con renta fija el detalle lleva una columna más: qué porcentaje de la
+     cartera quedó en bonos al cierre de cada semestre. Sin ella el informe no
+     deja ver cómo se mueve la mezcla. */
+  var xs2 = c.conFija ? [48,210,300,400,490,560] : [48,250,350,455,547];
   it.push({tipo:"seccion", texto:"Detalle semestre a semestre (CAGR fijo)"});
-  it.push({tipo:"filaHead", xs:xs2, cols:["AÑO / SEM","APORTE","RETIRO","CAPITAL NOM.","CAPITAL REAL"]});
+  it.push({tipo:"filaHead", xs:xs2, cols: c.conFija
+    ? ["AÑO / SEM","APORTE","RETIRO","CAPITAL NOM.","CAPITAL REAL","R. FIJA"]
+    : ["AÑO / SEM","APORTE","RETIRO","CAPITAL NOM.","CAPITAL REAL"]});
   s.serie.forEach(function(r){
-    it.push({tipo:"fila", xs:xs2, cols:[etiquetaPeriodo(r.p), r.aporte?usd(r.aporte):"-",
-      r.retiro?usd(r.retiro):"-", usd(r.nominal), usd(r.real)]});
+    var cols = [etiquetaPeriodo(r.p), r.aporte?usd(r.aporte):"-",
+      r.retiro?usd(r.retiro):"-", usd(r.nominal), usd(r.real)];
+    if(c.conFija) cols.push(pc0(r.fijaPct));
+    it.push({tipo:"fila", xs:xs2, cols:cols});
   });
 
   it.push({tipo:"espacio", n:16});
@@ -1427,7 +2166,7 @@ function copiarViejo(t){
   }catch(e){ return false; }
 }
 
-$("addAporte").addEventListener("click", function(){ crearFila($("filasAportes"),2,1,0,"Monto USD"); refrescarVacios(); validar(); });
+$("addAporte").addEventListener("click", function(){ crearFila($("filasAportes"),2,1,0,"Monto USD",true); refrescarVacios(); validar(); });
 $("addAjuste").addEventListener("click", function(){ crearFila($("filasAjustes"),2,1,0,"Nuevo retiro USD"); refrescarVacios(); validar(); });
 $("target").addEventListener("input", function(){ $("tNum").value=$("target").value; actualizarTarget(leerCfg()); });
 $("target").addEventListener("change", function(){ fijarTarget(parseInt($("target").value,10)); });
@@ -1438,10 +2177,30 @@ $("tNum").addEventListener("input", function(){
 $("tNum").addEventListener("blur", function(){ fijarTarget(parseInt($("tNum").value,10)); });
 $("tMenos").addEventListener("click", function(){ fijarTarget(parseInt($("target").value,10)-5); });
 $("tMas").addEventListener("click", function(){ fijarTarget(parseInt($("target").value,10)+5); });
+function verPanel(cual){
+  var plan = cual === "plan";
+  $("panelPlan").classList.toggle("hidden", !plan);
+  $("panelSim").classList.toggle("hidden", plan);
+  $("verPlan").setAttribute("aria-pressed", plan ? "true" : "false");
+  $("verSim").setAttribute("aria-pressed", plan ? "false" : "true");
+  window.scrollTo(0,0);
+}
+$("verSim").addEventListener("click", function(){ verPanel("sim"); });
+$("verPlan").addEventListener("click", function(){ verPanel("plan"); });
+$("conFija").addEventListener("change", validar);
+["capTes","capBaa","tasaTes","tasaBaa"].forEach(function(id){ $(id).addEventListener("input", validar); });
 $("inflFija").addEventListener("click", function(){ usarCPI=false; $("inflFija").setAttribute("aria-pressed","true"); $("inflReal").setAttribute("aria-pressed","false"); });
 $("inflReal").addEventListener("click", function(){ usarCPI=true; $("inflReal").setAttribute("aria-pressed","true"); $("inflFija").setAttribute("aria-pressed","false"); });
-$("ordA").addEventListener("click", function(){ orden="A"; $("ordA").setAttribute("aria-pressed","true"); $("ordB").setAttribute("aria-pressed","false"); });
-$("ordB").addEventListener("click", function(){ orden="B"; $("ordB").setAttribute("aria-pressed","true"); $("ordA").setAttribute("aria-pressed","false"); });
+/* Las pastillas dicen poco y el renglón de abajo dice el orden completo: en un
+   teléfono "Aporte → crecimiento → retiro" caía en tres líneas dentro del botón. */
+function pintarOrden(){
+  $("hintOrden").textContent = orden === "A"
+    ? "Entra el aporte, el mercado rinde y recién después sale el retiro."
+    : "Entra el aporte, sale el retiro y recién después el mercado rinde. Es el más exigente de los dos.";
+}
+$("ordA").addEventListener("click", function(){ orden="A"; $("ordA").setAttribute("aria-pressed","true"); $("ordB").setAttribute("aria-pressed","false"); pintarOrden(); });
+$("ordB").addEventListener("click", function(){ orden="B"; $("ordB").setAttribute("aria-pressed","true"); $("ordA").setAttribute("aria-pressed","false"); pintarOrden(); });
+pintarOrden();
 $("calcular").addEventListener("click", calcular);
 $("btnVolver").addEventListener("click", function(){
   if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
@@ -1454,7 +2213,13 @@ $("btnPdf").addEventListener("click", function(){
   try{
     var blob = new Blob([construirPDF(itemsInforme())], {type:"application/pdf"});
     var url = URL.createObjectURL(blob);
-    var nombre = "simulacion-" + new Date().toISOString().slice(0,10) + ".pdf";
+    /* Con hora y minutos: dos simulaciones del mismo día son dos archivos
+       distintos y no se pisan. Sin esto, el segundo PDF reemplaza al primero y
+       se terminan comparando números de escenarios diferentes. */
+    var ah = new Date(), dosD = function(x){ return (x<10?"0":"") + x; };
+    var nombre = "simulacion-" + ah.getFullYear() + "-" + dosD(ah.getMonth()+1) + "-" +
+      dosD(ah.getDate()) + "-" + dosD(ah.getHours()) + dosD(ah.getMinutes()) +
+      dosD(ah.getSeconds()) + ".pdf";
     var a = document.createElement("a"); a.href=url; a.download=nombre;
     document.body.appendChild(a); a.click(); a.remove();
     $("msg").innerHTML = "";
@@ -1509,19 +2274,30 @@ $("btnShare").addEventListener("click", function(){
   $(id).addEventListener("input", validar);
   $(id).addEventListener("change", validar);
 });
+/* El lienzo se arma con el ancho real, así que girar el teléfono sí obliga a
+   rehacerlo. Con espera, para no redibujar en cada píxel del arrastre. */
+var tempRedibujo = null;
 window.addEventListener("resize", function(){
-  if(ultimo && !$("vistaRes").classList.contains("hidden")){
+  if(!ultimo || $("vistaRes").classList.contains("hidden")) return;
+  clearTimeout(tempRedibujo);
+  tempRedibujo = setTimeout(function(){
     dibujarCapital(ultimo.cfg, ultimo.simDet);
     dibujarFan(ultimo.cfg, ultimo.bandas, ultimo.simDet.serie);
-  }
+  }, 180);
 });
 
-crearFila($("filasAportes"),2,1,0,"Monto USD");
+crearFila($("filasAportes"),2,1,0,"Monto USD",true);
 $("periodoCarga").textContent = PERIODO;
 /* Solo informativo, no entra en ningún cálculo: el CAGR nominal de la serie
    completa, para comparar contra el CAGR que carga el usuario. */
 var cagrSerie = Math.pow(SERIE.reduce(function(p,v){ return p*(1+v/100); }, 1), 1/SERIE.length) - 1;
 $("histSerie").textContent = "Histórico del S&P 500 " + PERIODO + ": " + pc(cagrSerie) + " anual.";
+/* Las tasas de los bonos arrancan en el promedio de la serie; desde ahí las
+   mueve el usuario. Se precargan una sola vez, al abrir. */
+$("fijaOrigen").textContent = "Promedio de la serie " + PERIODO + ": Tesoro " + pc(cagrCol(2)) +
+  " · corporativos Baa " + pc(cagrCol(3)) + ".";
+$("tasaTes").value = (cagrCol(2)*100).toFixed(2);
+$("tasaBaa").value = (cagrCol(3)*100).toFixed(2);
 refrescarVacios();
 validar();
 pintarComparacion();
