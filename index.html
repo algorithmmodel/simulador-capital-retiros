@@ -170,7 +170,7 @@
   .graf-cuadros b{display:block;font-size:14px;font-weight:600;color:#B4B4BE}
   .graf-cuadros strong{display:block;font-size:17px;font-weight:700;color:#F2F2F5;
     margin-top:3px;font-variant-numeric:tabular-nums}
-  .graf-cuadros em{display:block;font-size:14px;font-style:normal;color:#8FD0FF;margin-top:2px}
+  .graf-cuadros em{display:block;font-size:14px;font-style:normal;color:#3DE88F;margin-top:2px}
   .graf-quitar{margin-top:10px;min-height:42px;font-size:15px;
     border-color:#3C3C47;color:#B4B4BE;visibility:hidden}
   .graf-quitar.vista{visibility:visible}
@@ -431,7 +431,7 @@
     <h2>Abanico de resultados históricos</h2>
     <div class="graf">
       <div class="graf-leyenda">
-        <span><i style="background:#8FD0FF"></i>Mediana</span>
+        <span><i style="background:#3DE88F"></i>Mediana</span>
         <span><i style="background:#2E6FB8"></i>Percentil 25–75</span>
         <span><i style="background:#1C3A5E"></i>Percentil 10–90</span>
         <span><i class="ln" style="border-top-color:#F0F0F4"></i>CAGR fijo</span>
@@ -1426,7 +1426,7 @@ function dibujarFan(cfg, bandas, detSerie){
       {datos:det, color:"#F0F0F4", ancho:2, guion:"7 5"},
       {datos:p90, color:"transparent", ancho:0, punto:true},
       {datos:p10, color:"transparent", ancho:0, punto:true},
-      {datos:p50, color:"#8FD0FF", ancho:3, punto:true, principal:true}
+      {datos:p50, color:"#3DE88F", ancho:3, punto:true, principal:true}
     ],
     guia: p50,
     marcas: marcasDe(cfg),
@@ -1446,7 +1446,7 @@ function dibujarFan(cfg, bandas, detSerie){
 function marcasDe(cfg){
   var m = [];
   if(cfg.aportes.length && cfg.aportes[0].p <= cfg.n)
-    m.push({p:cfg.aportes[0].p, color:"#00a888", texto:"Aporte"});
+    m.push({p:cfg.aportes[0].p, color:"#B49CFF", texto:"Aporte"});
   if(cfg.retBase > 0 && cfg.startP <= cfg.n)
     m.push({p:cfg.startP, color:"#e76624", texto:"1er retiro"});
   return m;
