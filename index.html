@@ -206,12 +206,21 @@
 
   <div id="avisos"></div>
 
-  <section class="card hidden" id="cardComp2">
-    <h2>Escenarios guardados</h2>
-    <div class="tablewrap" style="padding:0">
+  <section class="card" id="cardComp2">
+    <h2>Escenarios</h2>
+    <div class="pre" id="botonesEsc"></div>
+    <p class="hint" id="escDetalle"></p>
+    <div class="rowbtns noprint" id="accionesEsc" style="display:none">
+      <button class="ghost small" type="button" id="btnRenombrar">Renombrar</button>
+      <button class="danger small" type="button" id="btnBorrarUno">Borrar este</button>
+    </div>
+    <div class="tablewrap" id="wrapComp2" style="padding:0">
       <table id="tablaComp2"><thead></thead><tbody></tbody></table>
     </div>
-    <button class="danger small borrarComp" type="button" style="margin-top:14px">Borrar todos los escenarios</button>
+    <div class="rowbtns noprint" style="margin-top:14px">
+      <button class="ghost small" type="button" id="btnRestaurar">Reponer los de fábrica</button>
+      <button class="danger small borrarComp" type="button">Borrar todos</button>
+    </div>
   </section>
 
   <section class="card">
@@ -267,10 +276,6 @@
     <p class="dato-serie" id="fijaOrigen"></p>
     <p class="hint">Estas tres tasas solo alimentan el modelo de CAGR fijo. El backtest y el Monte Carlo usan el rendimiento real de cada año.</p>
 
-    <h3 style="margin:18px 0 8px">Cargar un régimen histórico</h3>
-    <div class="pre" id="preajustes"></div>
-    <p class="hint" id="preDetalle"></p>
-    <p class="hint">Completa los cuatro campos de arriba con lo que efectivamente rindió cada activo en ese tramo. No es un pronóstico: es el régimen de esos años aplicado a su plan. Después puede editar cualquier campo a mano.</p>
 
     <h2 style="margin-top:22px">Inflación en el backtest y el Monte Carlo</h2>
     <div class="segment" role="group">
@@ -2126,7 +2131,10 @@ function itemsInforme(){
    navegación privada), la comparación sigue funcionando dentro de la sesión. */
 /* v2: desde que los retiros se cargan en dólares de hoy. Los escenarios
    guardados con v1 tenían los retiros en otra moneda y no se mezclan. */
-var CLAVE = "carg_escenarios_v2";
+/* v3: desde que un escenario guarda también la configuración de entrada, para
+   poder abrirlo, editarlo y volver a correrlo. Los de v2 solo tenían el
+   resumen de resultados y no se pueden reabrir. */
+var CLAVE = "carg_escenarios_v3";
 var enMemoria = [];
 function leerGuardados(){
   try{ var s = localStorage.getItem(CLAVE); return s ? JSON.parse(s) : enMemoria; }
@@ -2135,6 +2143,76 @@ function leerGuardados(){
 function escribirGuardados(a){
   enMemoria = a;
   try{ localStorage.setItem(CLAVE, JSON.stringify(a)); }catch(e){}
+}
+/* La primera vez que se abre la app, la lista nace con los cinco de fábrica.
+   Una lista vacía a propósito —porque el usuario borró todo— no se vuelve a
+   sembrar: para eso está el botón de reponer. */
+function sembrarSiHaceFalta(){
+  var marca = CLAVE + "_sembrado";
+  var yaFue;
+  try{ yaFue = localStorage.getItem(marca); }catch(e){ yaFue = null; }
+  if(yaFue) return;
+  if(!leerGuardados().length) escribirGuardados(escenariosDeFabrica());
+  try{ localStorage.setItem(marca, "1"); }catch(e){}
+}
+/* Todo lo que hace falta para reponer el formulario tal como estaba. El
+   resumen de resultados no alcanza: sin esto un escenario se podía comparar
+   pero no volver a abrir, editar y correr de nuevo. */
+function configEscenario(){
+  function filas(cont, conPct){
+    var o = [], f = cont.querySelectorAll(".fila");
+    for(var i=0;i<f.length;i++){
+      var m = parseFloat(String(f[i].querySelector(".f-monto").value).replace(",","."));
+      if(!isFinite(m) || m === 0) continue;
+      var r = { anio:f[i].querySelector(".f-anio").value,
+                sem:f[i].querySelector(".f-sem").value, monto:m };
+      if(conPct){ r.tes = f[i].querySelector(".f-tes").value;
+                  r.baa = f[i].querySelector(".f-baa").value; }
+      o.push(r);
+    }
+    return o;
+  }
+  return {
+    capital:$("capital").value, capTes:$("capTes").value, capBaa:$("capBaa").value,
+    anios:$("anios").value, cagr:$("cagr").value, infl:$("infl").value,
+    tasaTes:$("tasaTes").value, tasaBaa:$("tasaBaa").value, conFija:$("conFija").checked,
+    aportes:filas($("filasAportes"), true), ajustes:filas($("filasAjustes"), false),
+    retMonto:$("retMonto").value, retAnio:$("retAnio").value, retSem:$("retSem").value,
+    target:$("target").value, objMonto:$("objMonto").value,
+    nivel:$("nivel").value, corridas:$("corridas").value, bloque:$("bloque").value,
+    cpi:usarCPI, orden:orden
+  };
+}
+/* Repone el formulario entero. Después se edita lo que sea y se vuelve a
+   calcular: agregar tres aportes a un escenario guardado y correrlo otra vez
+   con todo lo demás igual es el caso de uso. */
+function aplicarEscenario(cf){
+  if(!cf) return;
+  ["capital","capTes","capBaa","anios","cagr","infl","tasaTes","tasaBaa",
+   "retMonto","retAnio","retSem","objMonto","nivel","corridas","bloque"]
+  .forEach(function(id){ if(cf[id] !== undefined && cf[id] !== null) $(id).value = cf[id]; });
+  $("conFija").checked = cf.conFija !== false;
+  if(cf.target !== undefined) fijarTarget(parseFloat(cf.target));
+  usarCPI = !!cf.cpi;
+  $("inflReal").setAttribute("aria-pressed", usarCPI ? "true" : "false");
+  $("inflFija").setAttribute("aria-pressed", usarCPI ? "false" : "true");
+  orden = cf.orden === "B" ? "B" : "A";
+  $("ordB").setAttribute("aria-pressed", orden==="B" ? "true" : "false");
+  $("ordA").setAttribute("aria-pressed", orden==="A" ? "true" : "false");
+  pintarOrden();
+  function reponer(cont, datos, conPct, texto){
+    cont.innerHTML = "";
+    (datos||[]).forEach(function(d){
+      crearFila(cont, d.anio, d.sem, d.monto, texto, conPct);
+      var f = cont.lastChild;
+      if(conPct){ f.querySelector(".f-tes").value = d.tes; f.querySelector(".f-baa").value = d.baa; }
+    });
+    if(!cont.children.length) crearFila(cont, 2, 1, 0, texto, conPct);
+  }
+  reponer($("filasAportes"), cf.aportes, true, "Monto USD");
+  reponer($("filasAjustes"), cf.ajustes, false, "Nuevo retiro USD");
+  refrescarVacios();
+  validar();
 }
 function resumenEscenario(){
   var c = ultimo.cfg;
@@ -2162,23 +2240,68 @@ var FILAS_COMP = [
   ["Capital final · CAGR fijo",  function(e){ return usd(e.finNom); }],
   ["Capital final real",         function(e){ return usd(e.finReal); }]
 ];
+var escElegido = -1;
 function pintarComparacion(){
   var g = leerGuardados();
+  /* La tabla compara resultados, así que solo entran los que se corrieron.
+     Los de fábrica aparecen como botón desde el principio, sin fila. */
+  var conRes = g.filter(function(e){ return e.finNom !== undefined; });
   [["cardComp","tablaComp"], ["cardComp2","tablaComp2"]].forEach(function(par){
     var card = $(par[0]), tabla = $(par[1]);
-    if(!g.length){ card.classList.add("hidden"); return; }
-    card.classList.remove("hidden");
+    var wrap = tabla.parentNode;
+    if(par[0] === "cardComp"){
+      if(!conRes.length){ card.classList.add("hidden"); return; }
+      card.classList.remove("hidden");
+    } else {
+      card.classList.remove("hidden");
+      wrap.style.display = conRes.length ? "" : "none";
+    }
+    if(!conRes.length) return;
     var th = "<tr><th></th>";
-    g.forEach(function(e,i){ th += "<th>Esc. " + (i+1) + "</th>"; });
+    conRes.forEach(function(e){ th += "<th>" + (e.nombre || "Escenario") + "</th>"; });
     var tb = "";
     FILAS_COMP.forEach(function(f){
       tb += "<tr><td>" + f[0] + "</td>";
-      g.forEach(function(e){ tb += "<td>" + f[1](e) + "</td>"; });
+      conRes.forEach(function(e){ tb += "<td>" + f[1](e) + "</td>"; });
       tb += "</tr>";
     });
     tabla.querySelector("thead").innerHTML = th + "</tr>";
     tabla.querySelector("tbody").innerHTML = tb;
   });
+  pintarBotonesEsc(g);
+}
+/* Un botón por escenario. Tocarlo repone el formulario entero; después se
+   edita lo que sea y se vuelve a calcular. */
+function pintarBotonesEsc(g){
+  var cont = $("botonesEsc");
+  if(!cont) return;
+  cont.innerHTML = "";
+  if(escElegido >= g.length) escElegido = -1;
+  g.forEach(function(e, i){
+    var b = document.createElement("button");
+    b.type = "button";
+    b.textContent = e.nombre || ("Escenario " + (i+1));
+    b.setAttribute("aria-pressed", i === escElegido ? "true" : "false");
+    b.addEventListener("click", function(){
+      escElegido = i;
+      aplicarEscenario(e.cfg);
+      pintarBotonesEsc(leerGuardados());
+      $("escDetalle").textContent = (e.nota ? e.nota + ". " : "") +
+        "Cargado: " + usd(num($("capital"))) + " iniciales · " + $("anios").value +
+        " años · retiro " + usd(num($("retMonto"))) + " desde Año " + $("retAnio").value +
+        " · acciones " + $("cagr").value + "% · inflación " + $("infl").value + "%" +
+        ($("filasAportes").querySelectorAll(".fila").length && num($("filasAportes").querySelector(".f-monto")) > 0
+          ? " · con aportes" : " · sin aportes") +
+        ". Edite lo que quiera y vuelva a calcular.";
+      $("accionesEsc").style.display = "";
+      $("cardComp2").scrollIntoView({block:"start"});
+    });
+    cont.appendChild(b);
+  });
+  if(escElegido < 0){ $("escDetalle").textContent = g.length
+    ? "Toque uno para cargarlo en el formulario. Los cinco primeros vienen de fábrica: son tramos reales de la serie."
+    : "No hay escenarios. Calcule uno y guárdelo, o reponga los de fábrica.";
+    $("accionesEsc").style.display = "none"; }
 }
 
 /* ---------- acciones ---------- */
@@ -2261,22 +2384,71 @@ $("btnPdf").addEventListener("click", function(){
     setTimeout(function(){ URL.revokeObjectURL(url); }, 120000);
   }catch(e){ aviso("No se pudo generar el PDF: " + e.message); }
 });
+/* Un nombre que distinga el escenario de un vistazo, si el usuario no pone uno. */
+function nombreSugerido(){
+  var c = ultimo.cfg;
+  function corto(v){ return "$" + (v >= 1e6 ? (v/1e6).toFixed(1).replace(".0","") + "M"
+    : v >= 1000 ? Math.round(v/1000) + "k" : Math.round(v)); }
+  return corto(c.capital) + " · " + Math.round(c.anios) + "a · ret " + corto(c.retBase);
+}
+function pedirNombre(sug){
+  var nom = null;
+  try{ nom = prompt("Nombre del escenario:", sug); }catch(e){ nom = null; }
+  if(nom === null || nom === undefined) return sug;       /* cancelado o bloqueado */
+  nom = String(nom).trim().slice(0,28);
+  return nom || sug;
+}
 $("btnGuardar").addEventListener("click", function(){
   if(!ultimo){ aviso("Calcule primero."); return; }
   var g = leerGuardados();
-  if(g.length >= 6){ aviso("Ya hay 6 escenarios guardados. Borre los anteriores para agregar otro."); return; }
-  g.push(resumenEscenario());
+  if(g.length >= 14){ aviso("Ya hay 14 escenarios. Borre alguno para agregar otro."); return; }
+  var e = resumenEscenario();
+  e.cfg = configEscenario();
+  e.nombre = pedirNombre(nombreSugerido());
+  g.push(e);
+  escribirGuardados(g);
+  escElegido = g.length - 1;
+  pintarComparacion();
+  aviso("Guardado como \u201C" + e.nombre + "\u201D. Hay " + g.length + " escenarios.");
+  $("cardComp").scrollIntoView({block:"start"});
+});
+$("btnRenombrar").addEventListener("click", function(){
+  var g = leerGuardados();
+  if(escElegido < 0 || !g[escElegido]) return;
+  var nom = pedirNombre(g[escElegido].nombre || "Escenario");
+  g[escElegido].nombre = nom;
   escribirGuardados(g);
   pintarComparacion();
-  aviso("Guardado. Hay " + g.length + (g.length===1 ? " escenario." : " escenarios para comparar."));
-  $("cardComp").scrollIntoView({block:"start"});
+  aviso("Renombrado a \u201C" + nom + "\u201D.");
+});
+$("btnBorrarUno").addEventListener("click", function(){
+  var g = leerGuardados();
+  if(escElegido < 0 || !g[escElegido]) return;
+  var nom = g[escElegido].nombre || "el escenario";
+  g.splice(escElegido, 1);
+  escribirGuardados(g);
+  escElegido = -1;
+  pintarComparacion();
+  aviso("Borrado \u201C" + nom + "\u201D.");
+});
+$("btnRestaurar").addEventListener("click", function(){
+  var g = leerGuardados(), hay = {};
+  g.forEach(function(e){ hay[e.nombre] = true; });
+  /* repone solo los que falten, para no duplicar */
+  var faltan = escenariosDeFabrica().filter(function(e){ return !hay[e.nombre]; });
+  if(!faltan.length){ aviso("Los cinco de fábrica ya están en la lista."); return; }
+  escribirGuardados(faltan.concat(g));
+  escElegido = -1;
+  pintarComparacion();
+  aviso("Repuestos " + faltan.length + (faltan.length===1 ? " escenario." : " escenarios."));
 });
 [].forEach.call(document.querySelectorAll(".borrarComp"), function(b){
   b.addEventListener("click", function(){
     escribirGuardados([]);
+    escElegido = -1;
     try{ localStorage.removeItem(CLAVE); }catch(e){}
     pintarComparacion();
-    aviso("Escenarios borrados.");
+    aviso("Escenarios borrados. Con \u201CReponer los de fábrica\u201D vuelven los cinco históricos.");
   });
 });
 $("btnShare").addEventListener("click", function(){
@@ -2324,7 +2496,7 @@ var cagrSerie = Math.pow(SERIE.reduce(function(p,v){ return p*(1+v/100); }, 1), 
 $("histSerie").textContent = "Histórico del S&P 500 " + PERIODO + ": " + pc(cagrSerie) + " anual.";
 /* Las tasas de los bonos arrancan en el promedio de la serie; desde ahí las
    mueve el usuario. Se precargan una sola vez, al abrir. */
-/* ---------- regímenes históricos ----------
+/* ---------- escenarios de fábrica ----------
    Cada botón carga en los cuatro campos lo que efectivamente rindió cada
    activo en ese tramo. Se calculan de DATOS al abrir, así que al sumar un año
    se actualizan solos. El último tramo es móvil: los 15 años más recientes. */
@@ -2336,53 +2508,41 @@ function cagrTramo(desde, hasta, col){
   }
   return n ? (Math.pow(p, 1/n) - 1) * 100 : 0;
 }
-var REGIMENES = [
-  { nom:"Toda la serie",  de:ANIO0,      a:ANIO_FIN,    pie:"el promedio de los " + SERIE.length + " años" },
-  { nom:"Años 30",        de:1929,       a:1939,        pie:"deflación y Gran Depresión" },
-  { nom:"Años 70",        de:1966,       a:1981,        pie:"inflación alta, la peor ventana de la serie" },
-  { nom:"1982–1999",      de:1982,       a:1999,        pie:"desinflación y mercado alcista" },
-  { nom:"Últimos 15",     de:ANIO_FIN-14, a:ANIO_FIN,   pie:"el tramo más reciente" }
+/* Cinco tramos de la serie, sembrados como escenarios completos la primera vez
+   que se abre la app. No son una categoría aparte: se abren, se editan, se
+   vuelven a guardar y se borran igual que los que arme el usuario. Lo único
+   propio es que "Reponer los de fábrica" los trae de vuelta. */
+var TRAMOS = [
+  { nom:"Toda la serie", de:ANIO0,       a:ANIO_FIN, pie:"el promedio de los " + SERIE.length + " años" },
+  { nom:"Años 30",       de:1929,        a:1939,     pie:"deflación y Gran Depresión" },
+  { nom:"Años 70",       de:1966,        a:1981,     pie:"inflación alta, la peor ventana de la serie" },
+  { nom:"1982–1999",     de:1982,        a:1999,     pie:"desinflación y mercado alcista" },
+  { nom:"Últimos 15",    de:ANIO_FIN-14, a:ANIO_FIN, pie:"el tramo más reciente" }
 ];
-(function(){
-  var cont = $("preajustes");
-  REGIMENES.forEach(function(r, k){
-    r.cagr = cagrTramo(r.de, r.a, 1);
-    r.tes  = cagrTramo(r.de, r.a, 2);
-    r.baa  = cagrTramo(r.de, r.a, 3);
+/* El plan base de los escenarios de fábrica: el que trae la app al abrir. Lo
+   único que cambia entre ellos son las cuatro tasas. */
+function planDeFabrica(cagr, infl, tes, baa){
+  return { capital:"1000000", capTes:"10", capBaa:"10", anios:"20",
+    cagr:cagr, infl:infl, tasaTes:tes, tasaBaa:baa, conFija:true,
+    aportes:[], ajustes:[], retMonto:"20000", retAnio:"1", retSem:"1",
+    target:"20", objMonto:"", nivel:"95", corridas:"1000", bloque:"5",
+    cpi:false, orden:"A" };
+}
+function escenariosDeFabrica(){
+  return TRAMOS.map(function(r){
+    var cagr = cagrTramo(r.de, r.a, 1), tes = cagrTramo(r.de, r.a, 2),
+        baa = cagrTramo(r.de, r.a, 3), inflReal = cagrTramo(r.de, r.a, 4);
     /* El campo de inflación no baja de 0, por decisión de Omar. En los años 30
-       el IPC cayó 1,80% anual; el régimen se carga con 0 y queda más exigente
+       el IPC cayó 1,80% anual; ese tramo se carga con 0 y queda más exigente
        que la realidad, porque el retiro no se abarata como se abarató. */
-    r.inflReal = cagrTramo(r.de, r.a, 4);
-    r.infl = Math.max(0, r.inflReal);
-    r.recortada = r.inflReal < 0;
-    var b = document.createElement("button");
-    b.type = "button"; b.textContent = r.nom;
-    b.setAttribute("aria-pressed", "false");
-    b.addEventListener("click", function(){
-      $("cagr").value    = r.cagr.toFixed(2);
-      $("infl").value    = r.infl.toFixed(2);
-      $("tasaTes").value = r.tes.toFixed(2);
-      $("tasaBaa").value = r.baa.toFixed(2);
-      for(var j=0;j<cont.children.length;j++)
-        cont.children[j].setAttribute("aria-pressed", j===k ? "true" : "false");
-      $("preDetalle").textContent = r.de + "–" + r.a + " · " + r.pie + ". Acciones " +
-        r.cagr.toFixed(2) + "% · Tesoro " + r.tes.toFixed(2) + "% · corporativos " +
-        r.baa.toFixed(2) + "% · inflación " + r.infl.toFixed(2) + "%." +
-        (r.recortada ? " La inflación de ese tramo fue " + r.inflReal.toFixed(2) +
-          "%; se carga en 0, que es el mínimo del campo, y deja el escenario más exigente." : "");
-      validar();
-    });
-    cont.appendChild(b);
+    var infl = Math.max(0, inflReal);
+    return { nombre:r.nom, fabrica:true,
+      nota: r.de + "–" + r.a + " · " + r.pie +
+        (inflReal < 0 ? ". La inflación de ese tramo fue " + inflReal.toFixed(2) +
+          "%; se carga en 0, el mínimo del campo" : ""),
+      cfg: planDeFabrica(cagr.toFixed(2), infl.toFixed(2), tes.toFixed(2), baa.toFixed(2)) };
   });
-})();
-/* Tocar un campo a mano apaga el régimen marcado: ya no es ese tramo. */
-["cagr","infl","tasaTes","tasaBaa"].forEach(function(id){
-  $(id).addEventListener("input", function(){
-    var c = $("preajustes");
-    for(var j=0;j<c.children.length;j++) c.children[j].setAttribute("aria-pressed","false");
-    $("preDetalle").textContent = "";
-  });
-});
+}
 
 $("fijaOrigen").textContent = "Promedio de la serie " + PERIODO + ": Tesoro " + pc(cagrCol(2)) +
   " · corporativos Baa " + pc(cagrCol(3)) + ".";
@@ -2390,6 +2550,9 @@ $("tasaTes").value = (cagrCol(2)*100).toFixed(2);
 $("tasaBaa").value = (cagrCol(3)*100).toFixed(2);
 refrescarVacios();
 validar();
+/* Se siembra acá y no más arriba: TRAMOS se define unas líneas antes, y `var`
+   eleva el nombre pero no el valor. */
+sembrarSiHaceFalta();
 pintarComparacion();
 })();
 </script>
