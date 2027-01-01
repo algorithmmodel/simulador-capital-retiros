@@ -332,7 +332,10 @@
     <div class="grid2">
       <div class="field">
         <label for="nivel">Nivel de éxito exigido %</label>
-        <input id="nivel" type="number" inputmode="numeric" value="90" min="50" max="100" step="5">
+        <!-- 95 y no 90: puesto a prueba sobre 49 arranques reales entre 1958 y
+             2006, el retiro que el backtest fijaba al 90% se fundió en 9 casos,
+             casi el doble de lo que ese nivel promete. -->
+        <input id="nivel" type="number" inputmode="numeric" value="95" min="50" max="100" step="5">
       </div>
       <div class="field">
         <label for="corridas">Corridas Monte Carlo</label>
