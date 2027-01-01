@@ -72,6 +72,11 @@
     min-height:46px;font-size:15px}
   button.small{min-height:46px;font-size:16px}
   .rowbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .pre{display:flex;flex-wrap:wrap;gap:8px}
+  .pre button{width:auto;min-height:42px;font-size:15px;padding:0 16px;
+    background:transparent;color:var(--ink-2);border-color:var(--line-fuerte)}
+  .pre button[aria-pressed=true]{background:var(--azul);color:var(--sobre-color);
+    border-color:var(--azul)}
   .filas{display:flex;flex-direction:column;gap:12px;margin-bottom:12px}
   .fila{background:var(--surface-2);border:1.5px solid var(--line-fuerte);border-radius:12px;padding:13px}
   .fila .grid3 label,.fila .grid4 label{font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-2)}
@@ -261,6 +266,11 @@
     </div>
     <p class="dato-serie" id="fijaOrigen"></p>
     <p class="hint">Estas tres tasas solo alimentan el modelo de CAGR fijo. El backtest y el Monte Carlo usan el rendimiento real de cada año.</p>
+
+    <h3 style="margin:18px 0 8px">Cargar un régimen histórico</h3>
+    <div class="pre" id="preajustes"></div>
+    <p class="hint" id="preDetalle"></p>
+    <p class="hint">Completa los cuatro campos de arriba con lo que efectivamente rindió cada activo en ese tramo. No es un pronóstico: es el régimen de esos años aplicado a su plan. Después puede editar cualquier campo a mano.</p>
 
     <h2 style="margin-top:22px">Inflación en el backtest y el Monte Carlo</h2>
     <div class="segment" role="group">
@@ -2314,6 +2324,66 @@ var cagrSerie = Math.pow(SERIE.reduce(function(p,v){ return p*(1+v/100); }, 1), 
 $("histSerie").textContent = "Histórico del S&P 500 " + PERIODO + ": " + pc(cagrSerie) + " anual.";
 /* Las tasas de los bonos arrancan en el promedio de la serie; desde ahí las
    mueve el usuario. Se precargan una sola vez, al abrir. */
+/* ---------- regímenes históricos ----------
+   Cada botón carga en los cuatro campos lo que efectivamente rindió cada
+   activo en ese tramo. Se calculan de DATOS al abrir, así que al sumar un año
+   se actualizan solos. El último tramo es móvil: los 15 años más recientes. */
+function cagrTramo(desde, hasta, col){
+  var p = 1, n = 0;
+  for(var i=0;i<DATOS.length;i++){
+    if(DATOS[i][0] < desde || DATOS[i][0] > hasta) continue;
+    p *= (1 + DATOS[i][col]/100); n++;
+  }
+  return n ? (Math.pow(p, 1/n) - 1) * 100 : 0;
+}
+var REGIMENES = [
+  { nom:"Toda la serie",  de:ANIO0,      a:ANIO_FIN,    pie:"el promedio de los " + SERIE.length + " años" },
+  { nom:"Años 30",        de:1929,       a:1939,        pie:"deflación y Gran Depresión" },
+  { nom:"Años 70",        de:1966,       a:1981,        pie:"inflación alta, la peor ventana de la serie" },
+  { nom:"1982–1999",      de:1982,       a:1999,        pie:"desinflación y mercado alcista" },
+  { nom:"Últimos 15",     de:ANIO_FIN-14, a:ANIO_FIN,   pie:"el tramo más reciente" }
+];
+(function(){
+  var cont = $("preajustes");
+  REGIMENES.forEach(function(r, k){
+    r.cagr = cagrTramo(r.de, r.a, 1);
+    r.tes  = cagrTramo(r.de, r.a, 2);
+    r.baa  = cagrTramo(r.de, r.a, 3);
+    /* El campo de inflación no baja de 0, por decisión de Omar. En los años 30
+       el IPC cayó 1,80% anual; el régimen se carga con 0 y queda más exigente
+       que la realidad, porque el retiro no se abarata como se abarató. */
+    r.inflReal = cagrTramo(r.de, r.a, 4);
+    r.infl = Math.max(0, r.inflReal);
+    r.recortada = r.inflReal < 0;
+    var b = document.createElement("button");
+    b.type = "button"; b.textContent = r.nom;
+    b.setAttribute("aria-pressed", "false");
+    b.addEventListener("click", function(){
+      $("cagr").value    = r.cagr.toFixed(2);
+      $("infl").value    = r.infl.toFixed(2);
+      $("tasaTes").value = r.tes.toFixed(2);
+      $("tasaBaa").value = r.baa.toFixed(2);
+      for(var j=0;j<cont.children.length;j++)
+        cont.children[j].setAttribute("aria-pressed", j===k ? "true" : "false");
+      $("preDetalle").textContent = r.de + "–" + r.a + " · " + r.pie + ". Acciones " +
+        r.cagr.toFixed(2) + "% · Tesoro " + r.tes.toFixed(2) + "% · corporativos " +
+        r.baa.toFixed(2) + "% · inflación " + r.infl.toFixed(2) + "%." +
+        (r.recortada ? " La inflación de ese tramo fue " + r.inflReal.toFixed(2) +
+          "%; se carga en 0, que es el mínimo del campo, y deja el escenario más exigente." : "");
+      validar();
+    });
+    cont.appendChild(b);
+  });
+})();
+/* Tocar un campo a mano apaga el régimen marcado: ya no es ese tramo. */
+["cagr","infl","tasaTes","tasaBaa"].forEach(function(id){
+  $(id).addEventListener("input", function(){
+    var c = $("preajustes");
+    for(var j=0;j<c.children.length;j++) c.children[j].setAttribute("aria-pressed","false");
+    $("preDetalle").textContent = "";
+  });
+});
+
 $("fijaOrigen").textContent = "Promedio de la serie " + PERIODO + ": Tesoro " + pc(cagrCol(2)) +
   " · corporativos Baa " + pc(cagrCol(3)) + ".";
 $("tasaTes").value = (cagrCol(2)*100).toFixed(2);
