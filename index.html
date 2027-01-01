@@ -170,7 +170,10 @@
   .graf-cuadros b{display:block;font-size:14px;font-weight:600;color:#B4B4BE}
   .graf-cuadros strong{display:block;font-size:17px;font-weight:700;color:#F2F2F5;
     margin-top:3px;font-variant-numeric:tabular-nums}
-  .graf-cuadros em{display:block;font-size:14px;font-style:normal;color:#7AB4F0;margin-top:2px}
+  .graf-cuadros em{display:block;font-size:14px;font-style:normal;color:#8FD0FF;margin-top:2px}
+  .graf-quitar{margin-top:10px;min-height:42px;font-size:15px;
+    border-color:#3C3C47;color:#B4B4BE;visibility:hidden}
+  .graf-quitar.vista{visibility:visible}
 
   details{background:var(--surface-2);border:1.5px solid var(--line-fuerte);border-radius:12px}
   summary{padding:16px;font-size:17px;font-weight:700;cursor:pointer;list-style:none}
@@ -319,8 +322,8 @@
     </div>
     <div id="fijaControles">
       <p class="dato-serie" id="mezclaRet"></p>
-      <p class="hint">El reparto se carga en cada plata que entra: el capital inicial arriba, y cada aporte en su fila. Usted pone qué % va a Tesoro y qué % a corporativos; lo que falte para 100 va a acciones.</p>
-      <p class="hint">El retiro sale de los tres a la vez, en la proporción en que estén, así no cambia la forma de la cartera. Nunca se vende para rebalancear.</p>
+      <p class="hint">Asignación por aporte. Cada ingreso se distribuye con los porcentajes de su propia fila; el remanente va a renta variable.</p>
+      <p class="hint">Retiros prorrateados entre los tres activos, en proporción a su peso. Sin rebalanceo: no se liquidan posiciones para corregir participaciones.</p>
     </div>
   </section>
 
@@ -419,23 +422,25 @@
       </div>
       <svg id="svgCap" viewBox="0 0 600 262" tabindex="0" role="img"></svg>
       <div class="graf-cuadros" id="cuadrosCap"></div>
+      <button type="button" class="ghost small graf-quitar">Quitar el cursor</button>
     </div>
-    <p class="hint">Su plan tal como lo cargó, con el mercado rindiendo el CAGR fijo todos los años. Apoye el dedo sobre el gráfico y arrastre para ver cada semestre. En el eje, la marca larga es un año y la corta un semestre.</p>
+    <p class="hint">Su plan con el mercado rindiendo el CAGR fijo todos los años. Toque el gráfico para fijar el cursor en un semestre; el eje marca los años con trazo largo y los semestres con trazo corto.</p>
   </section>
 
   <section class="card">
     <h2>Abanico de resultados históricos</h2>
     <div class="graf">
       <div class="graf-leyenda">
-        <span><i style="background:#338ced"></i>Mediana</span>
-        <span><i style="background:#2f6fb8"></i>La mitad central</span>
-        <span><i style="background:#24466e"></i>8 de cada 10</span>
-        <span><i class="ln" style="border-top-color:#9C9CA6"></i>CAGR fijo</span>
+        <span><i style="background:#8FD0FF"></i>Mediana</span>
+        <span><i style="background:#2E6FB8"></i>Percentil 25–75</span>
+        <span><i style="background:#1C3A5E"></i>Percentil 10–90</span>
+        <span><i class="ln" style="border-top-color:#F0F0F4"></i>CAGR fijo</span>
       </div>
       <svg id="svgFan" viewBox="0 0 600 262" tabindex="0" role="img"></svg>
       <div class="graf-cuadros" id="cuadrosFan"></div>
+      <button type="button" class="ghost small graf-quitar">Quitar el cursor</button>
     </div>
-    <p class="hint">Apoye el dedo sobre el gráfico y arrastre para ver los valores de cada semestre. En el eje, la marca larga es un año y la corta un semestre.</p>
+    <p class="hint">Toque el gráfico para fijar el cursor en un semestre; el eje marca los años con trazo largo y los semestres con trazo corto.</p>
     <p class="hint">Cada banda es el percentil de todas las ventanas en ese semestre, no el recorrido de una ventana en particular: ninguna ventana real siguió exactamente el trazo de la mediana.</p>
   </section>
 
@@ -1038,7 +1043,7 @@ function pintarMezcla(c){
   }
 
   if(!c.conFija){
-    $("mezclaHoy").textContent = "Todo va a acciones: cartera 100% renta variable.";
+    $("mezclaHoy").textContent = "Cartera 100% renta variable.";
     $("mezclaRet").textContent = "";
     return;
   }
@@ -1046,11 +1051,11 @@ function pintarMezcla(c){
   $("mezclaHoy").textContent = c.capital > 0
     ? usd(c.capital*(1-pT0-pB0)) + " acciones · " + usd(c.capital*pT0) +
       " Tesoro · " + usd(c.capital*pB0) + " corporativos"
-    : "Cargue el capital inicial para ver en qué se reparte.";
+    : "Cargue el capital inicial para ver su asignación.";
   $("mezclaRet").textContent = c.aportes.length
-    ? "Cargados: el capital inicial y " + c.aportes.length +
-      (c.aportes.length===1 ? " aporte, cada uno" : " aportes, cada uno") + " con su propio reparto."
-    : "Por ahora solo el capital inicial. Cada aporte que agregue lleva el suyo.";
+    ? "Capital inicial y " + c.aportes.length +
+      (c.aportes.length===1 ? " aporte" : " aportes") + ", con asignación independiente."
+    : "Solo capital inicial. Cada aporte admite asignación propia.";
 }
 
 /* Objetivo en dólares: null si el campo está vacío, NaN si lo escrito no es un
@@ -1247,7 +1252,7 @@ function dibujar(idSvg, idCuadros, cfg, spec){
     var x = X(m.p);
     svg.appendChild(svgEl("line",{x1:x,x2:x,y1:M.T,y2:M.EJE,
       stroke:m.color,"stroke-width":1.5,"stroke-dasharray":"4 4"}));
-    var ancho = m.texto.length*(FM*0.56) + 6;
+    var ancho = m.texto.length*(FM*0.62) + 12;
     var piso = M.T + 12, k;
     for(k=0;k<usados.length;k++)
       if(Math.abs(usados[k].y - piso) < 2 && x < usados[k].fin) { piso += FM + 4; k = -1; }
@@ -1315,7 +1320,9 @@ function dibujar(idSvg, idCuadros, cfg, spec){
 
   var guia = spec.guia;   /* la serie a la que se pega la línea horizontal */
   var rotulosY = svg.querySelectorAll(".rotY");
+  var btnQuitar = $(idCuadros).parentNode.querySelector(".graf-quitar");
   function pintar(i, conCruz){
+    btnQuitar.classList.toggle("vista", !!conCruz);
     refs.forEach(function(r, k){
       r.val.textContent = usd(spec.cuadros[k].datos[i]);
       if(spec.cuadros[k].sigueAlDedo) r.rot.textContent = conCruz ? etiquetaPeriodo2(i) : r.def;
@@ -1348,13 +1355,20 @@ function dibujar(idSvg, idCuadros, cfg, spec){
     return Math.max(0, Math.min(n, Math.round((vx - M.L)/((M.W-M.L-M.R)/(n||1)))));
   }
   function mover(ev){ ev.preventDefault(); pintar(indiceDe(ev), true); }
-  svg.addEventListener("pointerdown", mover);
-  svg.addEventListener("pointermove", mover);
+  /* El cursor queda clavado donde se lo dejó: al levantar el dedo NO se borra.
+     Desaparecía al soltar y había que sostener el dedo encima para leer los
+     números, que en un teléfono tapa justo lo que se quiere mirar. Se mueve
+     tocando otro punto, y se saca con el botón de al lado. */
+  var arrastrando = false;
+  svg.addEventListener("pointerdown", function(ev){ arrastrando = true; mover(ev); });
+  svg.addEventListener("pointermove", function(ev){ if(arrastrando) mover(ev); });
+  svg.addEventListener("pointerup", function(){ arrastrando = false; });
+  svg.addEventListener("pointercancel", function(){ arrastrando = false; });
   svg.addEventListener("touchstart", mover, {passive:false});
   svg.addEventListener("touchmove", mover, {passive:false});
-  svg.addEventListener("pointerleave", function(){ pintar(n, false); });
-  svg.addEventListener("pointerup", function(){ pintar(n, false); });
   var cur = n;
+  $(idCuadros).parentNode.querySelector(".graf-quitar")
+    .addEventListener("click", function(){ pintar(n, false); });
   svg.addEventListener("keydown", function(e){
     var m = /^Arrow(Left|Right)$/.exec(e.key); if(!m) return;
     e.preventDefault();
@@ -1399,26 +1413,31 @@ function dibujarFan(cfg, bandas, detSerie){
   det.forEach(function(v){ if(v > max) max = v; });
   dibujar("svgFan", "cuadrosFan", cfg, {
     max: max,
+    /* Tres escalones bien separados en claridad, no tres azules parecidos:
+       el exterior es un azul apagado y opaco, el central un azul medio, y la
+       mediana una línea celeste brillante. El CAGR fijo sale del azul por
+       completo y va en blanco, que es lo único que no se confunde encima de
+       las bandas. */
     bandas: [
-      {hi:p90, lo:p10, color:"#338ced", op:0.30},
-      {hi:p75, lo:p25, color:"#338ced", op:0.52}
+      {hi:p90, lo:p10, color:"#1C3A5E", op:1},
+      {hi:p75, lo:p25, color:"#2E6FB8", op:1}
     ],
     series: [
-      {datos:det, color:"#9C9CA6", ancho:2, guion:"6 4"},
+      {datos:det, color:"#F0F0F4", ancho:2, guion:"7 5"},
       {datos:p90, color:"transparent", ancho:0, punto:true},
       {datos:p10, color:"transparent", ancho:0, punto:true},
-      {datos:p50, color:"#338ced", ancho:2.5, punto:true, principal:true}
+      {datos:p50, color:"#8FD0FF", ancho:3, punto:true, principal:true}
     ],
     guia: p50,
     marcas: marcasDe(cfg),
     cuadros: [
       {rotulo:"A los "+Math.ceil(cfg.anios)+" años", datos:p50, pie:"mediana", sigueAlDedo:true},
-      {rotulo:"Peor de cada 10", datos:p10},
-      {rotulo:"Mejor de cada 10", datos:p90},
+      {rotulo:"Percentil 10", datos:p10},
+      {rotulo:"Percentil 90", datos:p90},
       {rotulo:"CAGR fijo", datos:det, gris:true}
     ],
-    resumen: "Abanico de las ventanas históricas: al final, peor de cada diez " +
-      usd(p10[cfg.n]) + ", mediana " + usd(p50[cfg.n]) + ", mejor de cada diez " +
+    resumen: "Abanico de las ventanas históricas: al final, percentil 10 " +
+      usd(p10[cfg.n]) + ", mediana " + usd(p50[cfg.n]) + ", percentil 90 " +
       usd(p90[cfg.n]) + ", y CAGR fijo " + usd(det[cfg.n]) + "."
   });
 }
@@ -1703,7 +1722,7 @@ function correr(){
   } else {
     var mezHoy = cfg.capTes + cfg.capBaa;
     var filaFin = simDet.serie[cfg.n-1];
-    $("carteraBanda").textContent = "Cada plata que entra con su propio reparto";
+    $("carteraBanda").textContent = "Asignación independiente por aporte";
 
     var filas = [], tope = 26;
     if(cfg.capital > 0){
@@ -1731,8 +1750,7 @@ function correr(){
       "Al final del plan: " + usd(filaFin.rv) + " en acciones, " + usd(filaFin.tes) +
       " en Tesoro y " + usd(filaFin.baa) + " en corporativos (" + pc0(filaFin.fijaPct) + " de renta fija). " +
       (filas.length >= tope ? "La tabla muestra los primeros " + tope + " movimientos. " : "") +
-      "El retiro sale de los tres a la vez, en la proporci\u00F3n en que est\u00E9n, as\u00ED no cambia la forma de la cartera. " +
-      "Nunca se vende para rebalancear. " +
+      "Retiros prorrateados entre los tres activos, sin rebalanceo. " +
       "No descuenta impuestos ni comisiones.";
   }
 
@@ -1765,7 +1783,7 @@ function correr(){
         (f.ap > 0 ? Math.round((f.te+f.ba)/f.ap*100) + "%" : "\u2013") + "</td></tr>";
     });
     $("planBanda").textContent = cfg.conFija
-      ? "Cada plata que entra con su propio reparto"
+      ? "Asignación independiente por aporte"
       : "Cartera 100% renta variable";
     $("planTabla").innerHTML = cuerpo === ""
       ? '<p class="hint">No hay capital inicial ni aportes cargados: no hay nada que comprar.</p>'
@@ -1773,10 +1791,9 @@ function correr(){
         '<th>Acciones</th><th>Tesoro</th><th>Corporat.</th><th>% a bonos</th>' +
         '</tr></thead><tbody>' + cuerpo + '</tbody></table></div>';
     $("planNota").textContent = cfg.conFija
-      ? "Cada monto se reparte con el porcentaje que usted le cargó: el capital inicial con el de la Mezcla de la cartera, " +
-        "y cada aporte con el de su propio recuadro. El resto va a acciones. " +
-        "Nunca se vende para rebalancear, y el retiro sale de los tres a la vez."
-      : "Toda la plata que entra va a acciones.";
+      ? "Cada ingreso se asigna con los porcentajes de su propia fila y el remanente va a renta variable. " +
+        "Sin rebalanceo; los retiros se prorratean entre los tres activos."
+      : "La totalidad de los ingresos se asigna a renta variable.";
   })();
 
   /* percentiles */
@@ -2195,8 +2212,8 @@ $("inflReal").addEventListener("click", function(){ usarCPI=true; $("inflReal").
    teléfono "Aporte → crecimiento → retiro" caía en tres líneas dentro del botón. */
 function pintarOrden(){
   $("hintOrden").textContent = orden === "A"
-    ? "Entra el aporte, el mercado rinde y recién después sale el retiro."
-    : "Entra el aporte, sale el retiro y recién después el mercado rinde. Es el más exigente de los dos.";
+    ? "Secuencia: aporte, rendimiento, retiro."
+    : "Secuencia: aporte, retiro, rendimiento. Criterio más exigente: el retiro se ejecuta antes de acreditar el rendimiento.";
 }
 $("ordA").addEventListener("click", function(){ orden="A"; $("ordA").setAttribute("aria-pressed","true"); $("ordB").setAttribute("aria-pressed","false"); pintarOrden(); });
 $("ordB").addEventListener("click", function(){ orden="B"; $("ordB").setAttribute("aria-pressed","true"); $("ordA").setAttribute("aria-pressed","false"); pintarOrden(); });
